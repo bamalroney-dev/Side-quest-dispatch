@@ -7,6 +7,23 @@
     if (/Epic Games Store/i.test(game.platforms || '')) return 'Epic Games';
     return null;
   }
+  // Store-checked promotions keyed by the exact GamerPower discovery URL.
+  const epicChecks = new Map([
+    ['https://www.gamerpower.com/open/bread-and-fred-epic-games-giveaway', {
+      claimUrl: 'https://store.epicgames.com/en-US/p/bread-and-fred-1db362',
+      deadline: '2026-12-03T16:00:00Z',
+      checkedOn: 'November 28, 2026',
+      subscriptionRequired: false
+    }]
+  ]);
+  const centralTime = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+  });
+  function epicCheck(game) {
+    if (storeOf(game) !== 'Epic Games') return null;
+    return epicChecks.get(game.open_giveaway_url) || null;
+  }
   function eligible(game) {
     return game.type === 'Game' && game.status === 'Active' && storeOf(game) &&
       !/free weekend|free trial|play for free until|beta access/i.test(game.title + ' ' + game.description);
@@ -21,13 +38,21 @@
     container.replaceChildren();
     const filtered = games.filter(g => (document.getElementById('store').value === 'all' || storeOf(g) === document.getElementById('store').value) && (!document.getElementById('hide').checked || !claimed[g.id]));
     for (const g of filtered) {
+      const check = epicCheck(g);
+      const verified = check && Date.parse(check.deadline) > Date.now();
       const card = element('article', '');
       card.append(element('p', storeOf(g) + (fresh.has(g.id) ? ' · New since your last visit' : '')),
         element('h2', g.title), element('p', g.description),
-        element('p', storeOf(g) === 'Amazon Gaming' ? 'Prime may be required · See claim terms' : 'Epic account required'),
-        element('p', g.end_date && g.end_date !== 'N/A' ? 'Feed deadline: ' + g.end_date + ' (timezone unspecified; verify at store)' : 'Deadline not supplied — check store'));
-      const link = element('a', 'View offer & claim ↗');
-      try { const url = new URL(g.open_giveaway_url); if (url.protocol === 'https:' && url.hostname === 'www.gamerpower.com') { link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.append(link); } } catch (_) {}
+        element('p', verified ? (check.subscriptionRequired ? 'Subscription required' : 'No subscription required · Epic account required') :
+          storeOf(g) === 'Amazon Gaming' ? 'Prime may be required · See claim terms' : 'Check Epic for claim terms'),
+        element('p', verified ? 'Claim by ' + centralTime.format(new Date(check.deadline)) :
+          g.end_date && g.end_date !== 'N/A' ? 'Feed deadline: ' + g.end_date + ' (timezone unspecified; verify at store)' : 'Deadline not supplied — check store'));
+      const link = element('a', verified ? 'Claim on Epic Games Store ↗' : 'View feed listing ↗');
+      if (verified) {
+        card.append(element('p', 'Verified on Epic Games Store · ' + check.checkedOn));
+        link.href = check.claimUrl;
+        card.append(link);
+      } else try { const url = new URL(g.open_giveaway_url); if (url.protocol === 'https:' && url.hostname === 'www.gamerpower.com') { link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.append(link); } } catch (_) {}
       const button = element('button', claimed[g.id] ? 'Undo claimed mark' : 'Mark claimed'); button.type = 'button';
       button.onclick = () => { claimed[g.id] = !claimed[g.id]; try { localStorage.setItem('sqd-claimed', JSON.stringify(claimed)); } catch (_) { status.textContent = 'Browser storage unavailable; marks will not persist.'; } render(); };
       card.append(button); container.append(card);
