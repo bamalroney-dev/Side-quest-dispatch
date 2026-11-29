@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 9, 2026"
 date: 2026-11-09
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Civil servant who juggled five jobs found guilty of fraud” and “Birds return to waterfowl park after oil vandalism”."
 ---
 
 # 🎮 Side Quest Dispatch

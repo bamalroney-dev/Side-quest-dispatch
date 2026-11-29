@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 30, 2026"
 date: 2026-10-30
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “US inmate Christa Pike says she woke up 'confused and in pain' after failed execution” and “Spain transport minister says he won't resign over high-speed rail disaster”."
 ---
 
 # 🎮 Side Quest Dispatch

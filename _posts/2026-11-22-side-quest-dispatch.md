@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 22, 2026"
 date: 2026-11-22
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “What's next after no deal at COP31 climate talks?” and “US Army to detonate tonnes of unstable explosives in Iowa despite court order”."
 ---
 
 # 🎮 Side Quest Dispatch

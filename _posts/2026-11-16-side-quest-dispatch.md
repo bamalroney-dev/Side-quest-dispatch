@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 16, 2026"
 date: 2026-11-16
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Houthi rebel advance in Yemen may further destabilise global economy” and “Pope Leo hit by flying rosary while waving to crowds in Peru”."
 ---
 
 # 🎮 Side Quest Dispatch

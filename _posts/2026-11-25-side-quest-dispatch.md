@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 25, 2026"
 date: 2026-11-25
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Poundland collapses putting 11,000 jobs at risk” and “At least 30 killed in massive fire as fuel truck crashes on Cairo highway”."
 ---
 
 # 🎮 Side Quest Dispatch

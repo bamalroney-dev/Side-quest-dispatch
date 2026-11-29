@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 28, 2026"
 date: 2026-11-28
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Small Businesses, Big Magic: Shop Local Across Disney Experiences” and “Argentina's bid to stop Falklands oil drilling rejected”."
 ---
 
 # 🎮 Side Quest Dispatch

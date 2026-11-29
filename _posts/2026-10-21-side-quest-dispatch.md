@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 21, 2026"
 date: 2026-10-21
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Meta fined $25bn for 'lies' over user data privacy” and “Fuel leak which killed fish in River Taff stopped”."
 ---
 
 # 🎮 Side Quest Dispatch

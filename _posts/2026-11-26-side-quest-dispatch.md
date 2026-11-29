@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 26, 2026"
 date: 2026-11-26
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Two Italians killed in strike in Kuwait, as Iran denies responsibility” and “BBC Inside Science”."
 ---
 
 # 🎮 Side Quest Dispatch

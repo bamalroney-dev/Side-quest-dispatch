@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 11, 2026"
 date: 2026-11-11
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Disney Launches Annual Toy Drive Benefitting Marine Toys for Tots” and “Poundland set for more time to secure a rescue deal as emergency talks continue”."
 ---
 
 # 🎮 Side Quest Dispatch

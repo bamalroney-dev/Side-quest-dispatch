@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 22, 2026"
 date: 2026-10-22
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Two European women held captive for more than a year in Niger freed in Libya” and “Disney Programs: Q&A with University of The Bahamas Student”."
 ---
 
 # 🎮 Side Quest Dispatch

@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 27, 2026"
 date: 2026-11-27
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Spanish PM and rivals rally supporters in final pitch for votes” and “Capsized tanker carrying 7,000 tonnes of diesel to be towed away from Ibiza”."
 ---
 
 # 🎮 Side Quest Dispatch

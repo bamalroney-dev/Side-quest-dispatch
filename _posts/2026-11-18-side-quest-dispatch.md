@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 18, 2026"
 date: 2026-11-18
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Israeli military launches rare ground operation in Gaza beyond Yellow Line” and “William and Kate meet PM Modi as they wrap up India tour”."
 ---
 
 # 🎮 Side Quest Dispatch

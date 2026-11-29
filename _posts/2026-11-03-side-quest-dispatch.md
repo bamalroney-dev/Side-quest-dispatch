@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 3, 2026"
 date: 2026-11-03
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Seven flights across Europe targeted by suspected bomb threats” and “Action needed to tackle 'biodiversity crisis'”."
 ---
 
 # 🎮 Side Quest Dispatch

@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 5, 2026"
 date: 2026-11-05
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Joshua Wong, face of Hong Kong's pro-democracy protests, jailed for 10 years” and “Faisal Islam: How high will interest rates go?”."
 ---
 
 # 🎮 Side Quest Dispatch

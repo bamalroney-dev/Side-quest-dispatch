@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 17, 2026"
 date: 2026-11-17
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “American soldier arrested by UK police on suspicion of spying taken into US military custody” and “Palestinian woman, 72, shot dead by Israeli settlers in West Bank, health ministry says”."
 ---
 
 # 🎮 Side Quest Dispatch
