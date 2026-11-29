@@ -9,7 +9,7 @@
   }
   // Read directly from the public branch so snapshot refreshes need no Pages rebuild.
   const epicSnapshotUrl = 'https://raw.githubusercontent.com/bamalroney-dev/Side-quest-dispatch/main/data/epic-free-games.json';
-  const maxSnapshotAge = 12 * 60 * 60 * 1000;
+  const maxSnapshotAge = 30 * 60 * 60 * 1000;
   const centralTime = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short'

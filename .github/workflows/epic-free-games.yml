@@ -1,7 +1,7 @@
 name: Refresh Epic free games
 on:
   schedule:
-    - cron: '13 * * * *'
+    - cron: '13 16 * * *'
   workflow_dispatch:
 
 permissions:
