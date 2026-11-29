@@ -1,0 +1,36 @@
+name: Refresh Epic free games
+on:
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: epic-free-games-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Epic Store promotions
+        run: python scripts/sync_epic_free_games.py
+      - name: Save updated verification data
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git add data/epic-free-games.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh Epic free games verification"
+          git pull --rebase origin main
+          git push origin HEAD:main
