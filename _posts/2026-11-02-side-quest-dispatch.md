@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 2, 2026"
 date: 2026-11-02
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Four Voices, One Tradition: Meet the Cast Behind the Dapper Dans” and “Shop freezers in seven European countries hit by cyber-attack”."
 ---
 
 # 🎮 Side Quest Dispatch

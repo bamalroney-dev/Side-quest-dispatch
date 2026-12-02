@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 21, 2026"
 date: 2026-11-21
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Russia-bound ship attacked in Gulf of Finland” and “FBI reportedly investigating apparent hack of its criminal database”."
 ---
 
 # 🎮 Side Quest Dispatch

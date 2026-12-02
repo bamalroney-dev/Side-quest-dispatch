@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 20, 2026"
 date: 2026-10-20
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Zelensky says US intelligence sharing 'works now' after talks with Trump envoy in Oslo” and “Trump and Zelensky appear at loggerheads despite Oslo optimism”."
 ---
 
 # 🎮 Side Quest Dispatch

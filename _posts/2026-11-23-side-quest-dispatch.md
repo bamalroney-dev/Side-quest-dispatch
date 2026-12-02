@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 23, 2026"
 date: 2026-11-23
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Trump says he 'convinced' Nvidia to reinstate Jensen Huang” and “US Army reschedules detonation of toxic explosives at Iowa ammunition plant”."
 ---
 
 # 🎮 Side Quest Dispatch

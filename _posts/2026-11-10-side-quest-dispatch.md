@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 10, 2026"
 date: 2026-11-10
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Meet the Peaky Blinders, Ukraine's drone unit protecting a devastated front-line city” and “Malaysia's disgraced former PM leaves jail for house arrest after embezzling millions”."
 ---
 
 # 🎮 Side Quest Dispatch

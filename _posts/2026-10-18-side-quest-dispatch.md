@@ -3,6 +3,7 @@ layout: post
 title: "Side Quest Dispatch – October 18, 2026"
 date: 2026-10-18
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "This edition covers U.S.–Ukraine diplomatic talks and how rising fuel, shipping, and airfare costs are affecting households."
 ---
 
 Welcome to **Side Quest Dispatch**, your daily checkpoint for big headlines, park news, gaming updates, and things to do. This edition focuses on reporting published October 16–18, 2026. Where no qualifying announcement could be verified, the section is intentionally left without speculative entries.

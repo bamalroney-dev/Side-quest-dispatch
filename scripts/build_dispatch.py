@@ -52,6 +52,24 @@ def sentence_aware_excerpt(value, limit=1000):
         cutoff = limit - 1
     return text[:cutoff].rstrip(" ,;:") + "…"
 
+def dispatch_preview(titles):
+    """Write a compact sentence from the first two distinct Top Side Quests."""
+    headlines = []
+    for title in titles:
+        title = clean(title)
+        if title and title not in headlines:
+            headlines.append(title)
+        if len(headlines) == 2:
+            break
+    if not headlines:
+        return ""
+
+    # Keep two headlines readable in a card and retain the full lead when possible.
+    limit = 105 if len(headlines) == 2 else 175
+    quoted = [f"“{sentence_aware_excerpt(title, limit)}”" for title in headlines]
+    return "Featured stories include " + " and ".join(quoted) + "."
+
+
 def parse_date(raw):
     try:
         return email.utils.parsedate_to_datetime(raw).astimezone(dt.timezone.utc)
@@ -157,15 +175,19 @@ def main():
         emit_outcome("no_fresh_stories", date=today, report=diagnostics)
         return
     title = f"Side Quest Dispatch – {local.strftime('%B')} {local.day}, {local.year}"
+    highlights = sorted(
+        (item for items in grouped.values() for item in items),
+        key=lambda item: item["published"], reverse=True,
+    )[:5]
+    preview = dispatch_preview(item["title"] for item in highlights)
     lines = ["---", "layout: post", f'title: "{title}"', f"date: {today}",
              'description: "Fresh source-linked Disney, Pokémon, gaming, and world news."',
+             f"homepage_excerpt: {json.dumps(preview, ensure_ascii=False)}",
              "tags: [news, pokemon, disney, gaming, oklahoma, concerts]",
              "---", "", "# 🎮 Side Quest Dispatch", "",
              "Your daily checkpoint for fresh headlines and hobby updates.", "",
              "## ⭐ Top Side Quests", ""]
-    highlights = [x for items in grouped.values() for x in items]
-    highlights.sort(key=lambda x: x["published"], reverse=True)
-    for item in highlights[:5]:
+    for item in highlights:
         lines.append(f"- [{md(item['title'])}]({item['url']})")
     lines += ["", "## 📰 Today's Dispatches", ""]
     quiet = []

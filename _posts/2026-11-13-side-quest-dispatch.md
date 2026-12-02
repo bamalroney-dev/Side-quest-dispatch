@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 13, 2026"
 date: 2026-11-13
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Democratic Senate leader Schumer set to face leadership challenge” and “What could El Niño mean for winter weather in the US and Canada?”."
 ---
 
 # 🎮 Side Quest Dispatch

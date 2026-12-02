@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 26, 2026"
 date: 2026-10-26
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Storm Boelo leaves 22,000 without power as Met Office issues new wind warning” and “Ex-FBI chief James Comey faces federal charges for third time”."
 ---
 
 # 🎮 Side Quest Dispatch

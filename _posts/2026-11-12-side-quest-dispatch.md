@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 12, 2026"
 date: 2026-11-12
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Jensen Huang has resigned, what's next for Nvidia?” and “Suspected bomb hoax threats force fresh evacuations of Italian schools”."
 ---
 
 # 🎮 Side Quest Dispatch

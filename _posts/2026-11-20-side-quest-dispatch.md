@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 20, 2026"
 date: 2026-11-20
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Trump threatens ban on US firms building AI data centres overseas” and “Gérard Depardieu and French author investigated over sexual allegations”."
 ---
 
 # 🎮 Side Quest Dispatch

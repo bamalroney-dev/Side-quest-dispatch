@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 15, 2026"
 date: 2026-11-15
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Zelensky urges US and Musk to lift Starlink restrictions and be on 'right side of history'” and “Czechs rally against plan to switch funding of public media”."
 ---
 
 # 🎮 Side Quest Dispatch

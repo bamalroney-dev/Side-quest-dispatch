@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 4, 2026"
 date: 2026-11-04
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Kellogg's admits snap, crackle and pop is quieter after uproar over Rice Krispies recipe change” and “Poundland owner in crunch talks as retailer's collapse looms”."
 ---
 
 # 🎮 Side Quest Dispatch

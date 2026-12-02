@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 19, 2026"
 date: 2026-10-19
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “US airman dies as daredevil descent goes wrong before Texas college football game” and “Australian MP critically injured after being hit by car in apparent attack”."
 ---
 
 # 🎮 Side Quest Dispatch

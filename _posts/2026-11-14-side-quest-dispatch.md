@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 14, 2026"
 date: 2026-11-14
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Copper wire upgrade caused nationwide flight suspension, US transport secretary says” and “Italy fines Meta €805m over accessing users' photos”."
 ---
 
 # 🎮 Side Quest Dispatch

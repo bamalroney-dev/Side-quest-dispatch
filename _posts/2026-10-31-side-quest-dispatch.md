@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – October 31, 2026"
 date: 2026-10-31
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “I've been stuck on a tiny Pacific island for years and can't get a transit visa to fly home” and “Crypto firm Binance covers 90% of losses after $6.3bn hack”."
 ---
 
 # 🎮 Side Quest Dispatch

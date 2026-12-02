@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 8, 2026"
 date: 2026-11-08
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Footage shows derailed carriages after fatal train crash in Egypt” and “Government 'looking seriously' at banning under-16s from Vinted and eBay”."
 ---
 
 # 🎮 Side Quest Dispatch

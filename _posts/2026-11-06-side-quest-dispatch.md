@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 6, 2026"
 date: 2026-11-06
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Why the US midterms sparked an AI stock selloff” and “2026 Gift Guide: Disney Bag Charms, Blind Boxes, and More Stocking Stuffers”."
 ---
 
 # 🎮 Side Quest Dispatch

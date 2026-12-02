@@ -4,6 +4,7 @@ title: "Side Quest Dispatch – November 19, 2026"
 date: 2026-11-19
 description: "Fresh source-linked Disney, Pokémon, gaming, and world news."
 tags: [news, pokemon, disney, gaming, oklahoma, concerts]
+homepage_excerpt: "Featured stories include “Myanmar committed genocide against Rohingya minority, top UN court rules” and “Oil firm fined for breaking environmental rules hundreds of times”."
 ---
 
 # 🎮 Side Quest Dispatch
