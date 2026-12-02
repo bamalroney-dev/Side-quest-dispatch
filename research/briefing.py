@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from scripts.editorial import timestamp
 
+from .disney_food_blog import SOURCE as DFB
 from .http import HttpClient
 from .storage import write_json
 from .verification import briefing_candidates, verify
@@ -39,6 +40,65 @@ def claim_lines(finding, now):
     return lines
 
 
+DFB_SECTIONS = ("Major Disney news", "Vacation planning", "Entertainment", "Shopping")
+
+
+def dfb_section(title):
+    title = title.casefold()
+    if re.search(r"\b(?:construction|expansion|announcements|hyperspace mountain|closure|refurbishment)\b", title):
+        return DFB_SECTIONS[0]
+    if re.search(r"disney\+|\b(?:fireworks|parade|oogie boogie bash|show|movie|sweepstakes)\b", title):
+        return DFB_SECTIONS[2]
+    if re.search(r"\b(?:merchandise|souvenirs?|amazon|target|t-shirt|shirts?|pins?|ears|discount code)\b", title):
+        return DFB_SECTIONS[3]
+    if re.search(r"\b(?:pass(?:es|holder)?|ticket|tickets|vacation|dining|restaurants?|resort|lodge|ordering|crud)\b", title):
+        return DFB_SECTIONS[1]
+    return DFB_SECTIONS[0]
+
+
+def dfb_lines(all_articles, articles, source, previously_seen, archive):
+    expected_new = source["new"]
+    found_new = sum(article["canonical_url"] not in previously_seen for article in all_articles)
+    expected_total = expected_new + source["previously_seen"]
+    lines = [
+        f"Coverage: **{found_new}/{expected_new} new** · "
+        f"**{len(all_articles)}/{expected_total} collected** in the snapshot · "
+        f"**{len(articles)}** shown in this review.", "",
+    ]
+    if found_new != expected_new or len(all_articles) != expected_total:
+        lines.extend(["**Coverage mismatch:** The source-health counts do not match the unique "
+                      "article URLs recovered from the snapshot.", ""])
+    if archive and len(articles) != len(all_articles):
+        lines.extend([f"{len(all_articles) - len(articles)} already covered in the archive.", ""])
+    if not articles:
+        lines.append("No new or changed candidates to review." if archive
+                     else "No candidates in this snapshot.")
+        return lines
+    lines.extend(["**Evidence:** RSS or listing collection is not article-body review. "
+                  "Article bodies have not been checked and factual claims have not been independently verified.", ""])
+    groups = {category: [] for category in DFB_SECTIONS}
+    for article in articles:
+        groups[dfb_section(article["title"])].append(article)
+    for category, entries in groups.items():
+        if not entries:
+            continue
+        lines.extend([f"### {category}", ""])
+        for article in entries:
+            title = " ".join(article["title"].split())
+            date = f"{article['published_at'][:10]} UTC" if article["published_at"] else "Publication date unknown"
+            excerpt = " ".join(article["summary"].split())
+            lines.append(f"- {markdown_link(title, article['canonical_url'])} · {date}")
+            if excerpt:
+                # Feed descriptions are short source excerpts, not independently verified summaries.
+                words = excerpt.split()
+                excerpt = " ".join(words[:24]) + ("…" if len(words) > 24 else "")
+                lines.append("  Feed excerpt: " + markdown_text(excerpt))
+            else:
+                lines.append("  No summary supplied by the collection source.")
+        lines.append("")
+    return lines
+
+
 def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
     candidates = briefing_candidates(snapshot, report)
     run_id = snapshot["run_id"]
@@ -56,6 +116,7 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
     ]
     if verification:
         lines.extend(["See claim-verification.json for fields still awaiting evidence.", ""])
+    previously_seen = set(snapshot["previously_seen_urls"])
     for source in report["sources"]:
         name = source["source"]
         lines.extend([f"## {name}", "",
@@ -63,6 +124,11 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
                       f"{source['previously_seen']} previously seen", ""])
         articles = [article for article in candidates[name]
                     if included_urls is None or article["canonical_url"] in included_urls]
+        if name == DFB:
+            lines.extend(dfb_lines(candidates[name], articles, source, previously_seen,
+                                   archive=included_urls is not None))
+            lines.append("")
+            continue
         reported = set()
         for article in articles:
             url = article["canonical_url"]

@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from jsonschema import ValidationError
 
+from .disney_food_blog import SOURCE as DFB
 from .gaming import EPIC, EPIC_API, EPIC_URL, LUNA, POKEMON, epic_articles
 from .http import FetchError
 from .models import validate_article
@@ -26,14 +27,22 @@ def briefing_candidates(snapshot, report):
         validate_article(article)
         articles_by_source.setdefault(article["source"], []).append(article)
     seen = set(snapshot["previously_seen_urls"])
-    return {
-        source["source"]: sorted(
-            articles_by_source.get(source["source"], ()),
+    candidates = {}
+    for source in report["sources"]:
+        name = source["source"]
+        ordered = sorted(
+            articles_by_source.get(name, ()),
             key=lambda article: (article["canonical_url"] not in seen, article["published_at"] or ""),
             reverse=True,
-        )[:3]
-        for source in report["sources"]
-    }
+        )
+        if name == DFB:
+            unique = {}
+            for article in ordered:
+                unique.setdefault(article["canonical_url"], article)
+            candidates[name] = list(unique.values())
+        else:
+            candidates[name] = ordered[:3]
+    return candidates
 
 
 class ReleaseSchedule(HTMLParser):
