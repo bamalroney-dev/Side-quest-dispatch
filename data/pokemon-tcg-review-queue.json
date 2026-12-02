@@ -2,6 +2,14 @@
   "schema_version": 1,
   "candidates": [
     {
+      "title": "Check Out Every Pokémon TCG Product Releasing in December",
+      "source_url": "https://www.pokemon.com/us/news/check-out-every-pokemon-tcg-product-release-for-december-2026",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
       "title": "Español",
       "source_url": "https://press.pokemon.com/es-MX/releases/MEDIA-ALERT-Z-Mega-Evolution-Pokemon-to-Debut-in-New-Pokemon-Trading-C",
       "release_date": null,
