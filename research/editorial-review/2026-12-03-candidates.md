@@ -13,18 +13,20 @@ Sources:
 - https://www.jagex.com/news/return-to-runescape-bigger-and-better-than-ever-as-jagex-unveils-its-biggest-overhaul-in-years
 - https://rs.runescape.com/news/19751-december-2nd-mega-patch-notes
 
-## 3. Pokémon TCG Pocket: Legend of the Silver Ocean — HOLD for publisher confirmation
-Secondary reporting describes a new digital expansion featuring Lugia ex, with a mid-December launch. Reports differ between December 15 and 16; verify US release time and timezone before publishing. Do not add to physical product tracker.
-- https://www.pokemon.com/us/news/pokemon-tcg-pocket-legend-of-the-silver-ocean-expansion-coming-soon (inaccessible)
-- https://www.pokebeach.com/2026/12/legend-of-the-silver-ocean-revealed-for-pocket-starring-lugia-ex
+## 3. Pokémon TCG Pocket: Legend of the Silver Ocean — timing corroborated, review only
+Pokémon's German announcement is indexed with a launch time of December 16, 2026 at 01:00 UTC. That is December 15 at 7:00 p.m. Central or 5:00 p.m. Pacific, not two different launches. An English reproduction of the U.S. announcement matches the Pacific time. The full U.S. article body could not be retrieved; prefer the in-app notice or a readable U.S. original before publication. This is a digital release, not a physical tracker item.
+- https://www.pokemon.com/de/news/die-erweiterung-legende-des-silbernen-meeres-fuer-pokemon-sammelkartenspiel-pocket-erscheint-demnaechst (publisher search index)
+- https://www.pokemon.com/us/news/pokemon-tcg-pocket-legend-of-the-silver-ocean-expansion-coming-soon (body unavailable)
+- https://www.pocketmonsters.net/index.php/tcg/viewset/263 (attributed English reproduction)
 
 ## 4. BoardWalk dining changes — reported, primary confirmation pending
 Disney Food Blog reports Blue Ribbon Corn Dogs will be replaced in 2027 by The Crispy Cluck, serving fried chicken snacks, and Shoreline Dogs & Sweets will offer hot dogs, fries and s'mores. Exact closure and opening dates unverified. Do not imply Disneyland's location is closing.
 - https://www.disneyfoodblog.com/2026/12/02/were-crying-a-fan-favorite-restaurant-at-disneys-boardwalk-is-closing/
 - https://www.disneyfoodblog.com/2026/12/01/major-disney-world-restaurant-news-just-dropped-and-you-may-not-like-it/
 
-## 5. Gaston's Tavern mobile ordering — reported, primary confirmation pending
-Disney Food Blog reports that Gaston's Tavern in Magic Kingdom's Fantasyland appeared in My Disney Experience mobile ordering on December 2. Guests should check available pickup windows before visiting. No guaranteed wait reduction.
+## 5. Gaston's Tavern mobile ordering — confirmed, review ready
+Walt Disney World lists Mobile Orders at Gaston's Tavern in Magic Kingdom's Fantasyland. Disney Food Blog reported seeing the option on December 2; Disney's dining page confirms current availability but does not provide a launch date. Check pickup windows in My Disney Experience before relying on them.
+- https://disneyworld.disney.go.com/dining/gastons-tavern/
 - https://www.disneyfoodblog.com/2026/12/02/news-gastons-tavern-now-available-on-mobile-order-at-magic-kingdom/
 
 ## 6. Hallmark holiday movie AI controversy — HOLD
