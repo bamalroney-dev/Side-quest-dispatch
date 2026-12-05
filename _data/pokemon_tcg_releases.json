@@ -1,5 +1,5 @@
 {
-  "last_verified": "2026-11-23",
+  "last_verified": "2026-12-02",
   "market": "US",
   "products": [
     {
@@ -279,6 +279,48 @@
       "source_label": "ICv2 release report"
     },
     {
+      "date": "2026-12-04",
+      "name": "Unova Heavy Hitters Premium Collection",
+      "msrp_usd": null,
+      "source": "https://www.target.com/p/-/A-1013645543",
+      "id": "unova-heavy-hitters-premium-collection",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2026-12-04",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Target wider retail release listing"
+    },
+    {
+      "date": "2027-01-15",
+      "name": "Pokémon TCG Valentine’s Box",
+      "msrp_usd": null,
+      "source": "https://www.bestbuy.com/product/-/6696476",
+      "id": "pokemon-tcg-valentines-box",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2027-01-15",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Best Buy release listing"
+    },
+    {
+      "date": "2027-01-29",
+      "name": "Pokémon Day 2027 Collection",
+      "msrp_usd": null,
+      "source": "https://www.southernhobby.com/pokemon-day-2027-collection/p84326/",
+      "id": "pokemon-day-2027-collection",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2027-01-29",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Southern Hobby release listing"
+    },
+    {
       "date": "2027-02-06",
       "name": "Mega Evolution—Flowing Fists Booster Display Box",
       "msrp_usd": null,
@@ -347,6 +389,48 @@
       "reference_price_usd": 4.49,
       "reference_price_source": "https://celadoninfo.com/us/products/flowing-fists-sleeved-booster-pack",
       "source_label": "Southern Hobby release listing"
+    },
+    {
+      "date": "2027-02-06",
+      "name": "Mega Evolution—Flowing Fists 3-Pack Blister",
+      "msrp_usd": null,
+      "source": "https://www.southernhobby.com/pokemon-mega-evolutions-7-flowing-fists-3-pack-blister/p84571/",
+      "id": "mega-evolution-flowing-fists-3-pack-blister",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2027-02-06",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Southern Hobby release listing"
+    },
+    {
+      "date": "2027-02-12",
+      "name": "Mega Rayquaza ex Premium Tournament Collection",
+      "msrp_usd": null,
+      "source": "https://www.southernhobby.com/pokemon-mega-rayquaza-ex-premium-tournament-collection/p84137/",
+      "id": "mega-rayquaza-ex-premium-tournament-collection",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2027-02-12",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Southern Hobby release listing"
+    },
+    {
+      "date": "2027-02",
+      "name": "Mega Evolution—Flowing Fists Build & Battle Box",
+      "msrp_usd": null,
+      "source": "https://www.southernhobby.com/pokemon-mega-evolutions-7-flowing-fists-build-and-battle-box/p84574/",
+      "id": "mega-evolution-flowing-fists-build-battle-box",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2027-02",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Southern Hobby listing (exact day pending)"
     }
   ],
   "schema_version": 2
