@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Current snapshot",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "collected_at",
+    "articles",
+    "previously_seen_urls"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_id": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "collected_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "articles": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "previously_seen_urls": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^https://",
+        "format": "source-url"
+      }
+    }
+  },
+  "additionalProperties": false
+}

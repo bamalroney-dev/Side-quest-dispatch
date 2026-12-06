@@ -84,3 +84,7 @@ python -m unittest discover -s tests -v
 ```
 
 The repository suite uses Bash and Git. Run it on Linux or WSL to match the GitHub runner. The research tests use local fixtures and mocked HTTP responses.
+
+## Reliability contract (review branch)
+
+Milestone 1 adds explicit JSON schemas and offline checks; it does not change the scheduled collection or editorial handoff. For a completed collection package, run `python -m research.validate --data-dir research-data` to write `validation-report.json` and return nonzero for invalid packages. Use `--expected-date YYYY-MM-DD` only when validating a specific intended Central date, for example a historical fixture or a run that crossed midnight. The manifest command `python -m research.manifest --data-dir research-data` expects the four `STAGE_HISTORY`, `STAGE_COLLECTION`, `STAGE_VERIFICATION`, and `STAGE_VALIDATION` environment outcomes from the orchestration layer. It recomputes validation against the package, writes `run-manifest.json` and `run-summary.md`, and exits nonzero if handoff is not ready. Pass the same explicit intended date to both commands when needed. Missing or invalid outputs block handoff; degraded or failed individual sources can produce a partial package if current usable data remains. These commands do not write to Notion or publish anything. The branch-only review workflow runs both offline test suites.
