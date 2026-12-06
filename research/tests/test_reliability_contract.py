@@ -2,7 +2,7 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
@@ -12,6 +12,10 @@ from research.disney_food_blog import SOURCE as DFB
 from research.manifest import build
 from research.storage import record_run, write_json
 from research.validate import inspect
+from research import gaming
+from research.verification import verify
+from test_collection import FixtureClient
+from test_verification import candidate, storefront, GAME_URL
 
 NOW = datetime(2026, 12, 6, 1, 30, tzinfo=timezone.utc)  # Dec 5 Central
 DAY = "2026-12-05"
@@ -138,6 +142,41 @@ class ContractTests(unittest.TestCase):
     def test_prior_snapshot_after_failed_collection(self):
         self.package(with_article=True)
         self.package(failed=SOURCE_NAMES)
+        self.assertFalse(self.validate()["valid"])
+
+    def test_old_report_requires_explicit_intended_date_after_midnight(self):
+        self.package()
+        self.assertTrue(self.validate()["valid"])
+        tomorrow = NOW + timedelta(days=1)
+        self.assertFalse(build(self.directory, STAGES, tomorrow)["handoff_ready"])
+        self.assertTrue(build(self.directory, STAGES, tomorrow, expected_date=DAY)["handoff_ready"])
+
+    def test_duplicate_urls_are_blocked(self):
+        self.package(with_article=True)
+        snapshot = self.read("latest.json")
+        snapshot["articles"].append(snapshot["articles"][0])
+        self.put("latest.json", snapshot)
+        result = self.validate()
+        self.assertTrue(any("Duplicate" in error for error in result["errors"]), result)
+
+    def test_real_verified_epic_offer_and_expiry(self):
+        deadline = "2026-12-10T16:00:00+00:00"
+        game = candidate(gaming.EPIC, GAME_URL, "Fixture Game", offer_window={
+            "starts_at": "2026-11-26T16:00:00+00:00", "ends_at": deadline, "market": "US"})
+        batches = [([game] if name == gaming.EPIC else [],
+                    {"source": name, "status": "ok", "method": None, "checks": []})
+                   for name in sorted(SOURCE_NAMES)]
+        self.assertTrue(record_run(self.directory, NOW.isoformat(), batches))
+        snapshot, report = self.read("latest.json"), self.read("source-health.json")
+        verification = verify(snapshot, report, FixtureClient(storefront(deadline)), NOW)
+        self.assertEqual(verification["articles"][GAME_URL]["claims"]["claim_deadline"]["status"], "verified")
+        self.put("claim-verification.json", verification)
+        (self.directory / "briefing-draft.md").write_text(draft(snapshot, report, verification, now=NOW), encoding="utf-8")
+        self.assertTrue(self.validate()["valid"])
+        expired = inspect(self.directory, DAY, now=datetime.fromisoformat(deadline))
+        self.assertTrue(any("Expired offer" in error for error in expired["errors"]), expired)
+        verification["articles"][GAME_URL]["claims"]["current_price"].pop("evidence_url")
+        self.put("claim-verification.json", verification)
         self.assertFalse(self.validate()["valid"])
 
 if __name__ == "__main__":

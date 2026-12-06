@@ -13,7 +13,8 @@ from .validate import central_date, inspect
 STAGES = ("history", "collection", "verification", "validation")
 OUTCOMES = {"success", "failure", "cancelled", "skipped", "unknown"}
 
-def build(directory, stages, now):
+def build(directory, stages, now, *, expected_date=None):
+    expected_date = expected_date or central_date(now)
     errors = []
     def read(name):
         try:
@@ -34,7 +35,7 @@ def build(directory, stages, now):
             errors.extend(validation["errors"])
         else:
             # Recompute against the actual bytes and the original intended Central date.
-            current = inspect(directory, validation["expected_date"], now=now)
+            current = inspect(directory, expected_date, now=now)
             if current != validation:
                 errors.append("Validation report does not match current package")
                 errors.extend(current["errors"])
@@ -42,7 +43,7 @@ def build(directory, stages, now):
     ready = not errors
     status = ("partial" if any(s["status"] != "ok" for s in sources) else "complete") if ready else "failed"
     return validate_document("run-manifest", {
-        "schema_version": 1, "briefing_date": validation.get("expected_date") or central_date(now),
+        "schema_version": 1, "briefing_date": expected_date,
         "timezone": "America/Chicago", "finished_at": now.isoformat(),
         "github_run_id": os.getenv("GITHUB_RUN_ID"), "commit_sha": os.getenv("GITHUB_SHA"),
         "ref": os.getenv("GITHUB_REF"), "snapshot_run_id": health.get("snapshot_run_id"),
@@ -52,10 +53,11 @@ def build(directory, stages, now):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("research-data"))
+    parser.add_argument("--expected-date", help="Intended Central date, set at collection start")
     args = parser.parse_args()
     args.data_dir.mkdir(parents=True, exist_ok=True)
     stages = {key: os.getenv("STAGE_" + key.upper(), "unknown") for key in STAGES}
-    manifest = build(args.data_dir, stages, datetime.now(timezone.utc))
+    manifest = build(args.data_dir, stages, datetime.now(timezone.utc), expected_date=args.expected_date)
     write_json(args.data_dir / "run-manifest.json", manifest)
     lines = ["# Research collection: " + manifest["status"], "",
              "Handoff ready: " + str(manifest["handoff_ready"]), ""]
