@@ -95,3 +95,7 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual(len(self.calls), 1)
         self.assertFalse((self.dest / "history.sqlite3").exists())
+
+    def test_history_validation_rejects_expired_deadline(self):
+        with self.assertRaises(TimeoutError):
+            validate_history(self.source / "history.sqlite3", deadline=1, clock=lambda: 2)

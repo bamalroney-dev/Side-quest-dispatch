@@ -40,15 +40,25 @@ def build(directory, stages, now, *, expected_date=None):
                 errors.append("Validation report does not match current package")
                 errors.extend(current["errors"])
     sources = health.get("sources", [])
+    warnings = []
+    history = read("history-report") if (directory / "history-report.json").exists() else None
+    if history:
+        if history["status"] == "failed":
+            errors.extend(history["errors"])
+        if history["history_gap_possible"]:
+            warnings.append("History may be incomplete: " + history["status"])
     ready = not errors
-    status = ("partial" if any(s["status"] != "ok" for s in sources) else "complete") if ready else "failed"
-    return validate_document("run-manifest", {
+    status = ("partial" if warnings or any(s["status"] != "ok" for s in sources) else "complete") if ready else "failed"
+    result = {
         "schema_version": 1, "briefing_date": expected_date,
         "timezone": "America/Chicago", "finished_at": now.isoformat(),
         "github_run_id": os.getenv("GITHUB_RUN_ID"), "commit_sha": os.getenv("GITHUB_SHA"),
         "ref": os.getenv("GITHUB_REF"), "snapshot_run_id": health.get("snapshot_run_id"),
         "status": status, "stages": stages, "handoff_ready": ready,
-        "sources": sources, "errors": errors, "sha256": validation.get("sha256", {})})
+        "sources": sources, "errors": errors, "sha256": validation.get("sha256", {}), "warnings": warnings}
+    if history:
+        result["history"] = history
+    return validate_document("run-manifest", result)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -63,6 +73,16 @@ def main():
              "Handoff ready: " + str(manifest["handoff_ready"]), ""]
     lines += [f"- {key}: {value}" for key, value in manifest["stages"].items()]
     lines += [f"- {s['source']}: {s['status']} ({s['new']} new)" for s in manifest["sources"]]
+    for source in manifest["sources"]:
+        if "duration_seconds" in source:
+            lines.append(f"- {source['source']} elapsed: {source['duration_seconds']}s; "
+                         f"attempted={source.get('attempted', True)}; "
+                         f"execution error={source.get('execution_error', 'none')}")
+    if "history" in manifest:
+        history = manifest["history"]
+        lines.append(f"- History: {history['status']} (run {history['selected_run_id']}; "
+                     f"{len(history['attempts'])} candidate attempts; {history['duration_seconds']}s)")
+    lines += ["- Warning: " + w for w in manifest["warnings"]]
     lines += ["- Error: " + e for e in manifest["errors"]]
     summary = "\n".join(lines) + "\n"
     (args.data_dir / "run-summary.md").write_text(summary, encoding="utf-8")

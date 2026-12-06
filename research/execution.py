@@ -53,14 +53,16 @@ def validate_batch(source, records, health):
         if record["source"] != source:
             raise ValueError("Article belongs to a different source")
 
-def run_source(source, seconds, *, runner=subprocess.run, clock=monotonic):
+def run_source(source, seconds, *, runner=subprocess.run, clock=monotonic, verbose=False):
     start = clock()
     try:
         with tempfile.TemporaryDirectory(prefix="research-source-") as tmp:
             output = Path(tmp) / "batch.json"
-            # No shell, credentials or shared database access in the collector process.
-            result = runner([sys.executable, "-m", "research.execution", "--worker", source,
-                             "--output", str(output)], timeout=seconds, check=False)
+            # No shell or shared database access in the collector process.
+            command = [sys.executable, "-m", "research.execution", "--worker", source]
+            if verbose:
+                command.append("--verbose")
+            result = runner(command + ["--output", str(output)], timeout=seconds, check=False)
             if result.returncode:
                 return failed(source, "collector_exit", clock()-start,
                               detail=f"Worker exit status {result.returncode}")
@@ -99,8 +101,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", choices=tuple(COLLECTORS), required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
     try:
         records, health = COLLECTORS[args.worker](HttpClient())
         validate_batch(args.worker, records, health)

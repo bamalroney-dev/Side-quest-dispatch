@@ -24,10 +24,14 @@ def run_id(value):
         raise ValueError("Invalid GitHub Actions run ID")
     return int(value)
 
-def validate_history(path):
+def validate_history(path, *, deadline=None, clock=monotonic):
     if not path.is_file() or path.is_symlink():
         raise ValueError("History database missing or not a regular file")
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+        if deadline is not None:
+            db.set_progress_handler(lambda: int(clock() >= deadline), 1000)
+            if clock() >= deadline:
+                raise TimeoutError("History validation budget exhausted")
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
             raise ValueError("SQLite integrity check failed")
         if db.execute("PRAGMA foreign_key_check").fetchone():
@@ -42,6 +46,8 @@ def validate_history(path):
             raise ValueError("Invalid history metadata")
         if row[1] is not None and json.loads(row[1])["run_id"] != row[0]:
             raise ValueError("Invalid history snapshot identity")
+        if deadline is not None and clock() >= deadline:
+            raise TimeoutError("History validation budget exhausted")
         return row[0]
 
 def eligible(run, repo):
@@ -77,7 +83,7 @@ def restore(directory, repo, *, explicit_id=None, new_history=False, seconds=120
         if destination.exists() or destination.is_symlink():
             if new_history or explicit_id is not None:
                 raise ValueError("Refusing to replace existing history")
-            report.update(status="local", snapshot_run_id=validate_history(destination))
+            report.update(status="local", snapshot_run_id=validate_history(destination, deadline=start+seconds, clock=clock))
             return finish()
         if new_history:
             report.update(status="new_baseline", history_gap_possible=True)
@@ -103,7 +109,7 @@ def restore(directory, repo, *, explicit_id=None, new_history=False, seconds=120
                 with tempfile.TemporaryDirectory(prefix=".history-", dir=directory) as tmp:
                     gh("run", "download", str(number), "--repo", repo, "--name", "research-data", "--dir", tmp)
                     source = Path(tmp) / "history.sqlite3"
-                    snapshot_id = validate_history(source)
+                    snapshot_id = validate_history(source, deadline=start+seconds, clock=clock)
                     # Hard link publishes the validated file atomically and refuses overwrite.
                     os.link(source, destination)
                 attempt["status"] = "ok"

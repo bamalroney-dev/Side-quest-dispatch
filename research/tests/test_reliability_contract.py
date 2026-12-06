@@ -179,5 +179,25 @@ class ContractTests(unittest.TestCase):
         self.put("claim-verification.json", verification)
         self.assertFalse(self.validate()["valid"])
 
+    def test_recovered_history_is_partial_with_warning(self):
+        self.package()
+        self.assertTrue(self.validate()["valid"])
+        self.put("history-report.json", {"schema_version": 1, "status": "recovered",
+            "selected_run_id": 100, "snapshot_run_id": 3, "history_gap_possible": True,
+            "attempts": [{"run_id": 101, "status": "failed", "error": "TimeoutExpired"},
+                         {"run_id": 100, "status": "ok"}], "errors": [], "duration_seconds": 2.0})
+        manifest = build(self.directory, STAGES, NOW)
+        self.assertEqual(manifest["status"], "partial")
+        self.assertTrue(manifest["handoff_ready"])
+        self.assertTrue(manifest["warnings"])
+
+    def test_failed_history_report_blocks_even_successful_stage(self):
+        self.package()
+        self.assertTrue(self.validate()["valid"])
+        self.put("history-report.json", {"schema_version": 1, "status": "failed",
+            "selected_run_id": None, "snapshot_run_id": None, "history_gap_possible": False,
+            "attempts": [], "errors": ["History not restored"], "duration_seconds": 1.0})
+        self.assertFalse(build(self.directory, STAGES, NOW)["handoff_ready"])
+
 if __name__ == "__main__":
     unittest.main()

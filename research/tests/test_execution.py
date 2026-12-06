@@ -3,7 +3,6 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from research.execution import collect_all, run_source
 from research.disney_food_blog import SOURCE
@@ -82,3 +81,10 @@ class ExecutionTests(unittest.TestCase):
             return subprocess.run([sys.executable, "-c", "import time; time.sleep(10)"], **kwargs)
         _, health = run_source(SOURCE, 0.1, runner=runner)
         self.assertEqual(health["execution_error"], "source_timeout")
+
+    def test_verbose_is_forwarded_to_worker(self):
+        def runner(args, **kwargs):
+            self.assertIn("--verbose", args)
+            Path(args[-1]).write_text(json.dumps(healthy(SOURCE)), encoding="utf-8")
+            return subprocess.CompletedProcess(args, 0)
+        self.assertEqual(run_source(SOURCE, 1, runner=runner, verbose=True)[1]["status"], "ok")

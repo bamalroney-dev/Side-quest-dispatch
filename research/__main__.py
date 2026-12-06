@@ -3,9 +3,10 @@ import argparse
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
+from functools import partial
 from time import monotonic
 
-from .execution import collect_all, positive_seconds
+from .execution import collect_all, positive_seconds, run_source
 from .storage import record_run, write_json
 
 def main():
@@ -19,7 +20,8 @@ def main():
                         format="%(levelname)s %(message)s")
     started = datetime.now(timezone.utc)
     start = monotonic()
-    batches = collect_all(source_seconds=args.source_seconds, total_seconds=args.total_seconds)
+    batches = collect_all(source_seconds=args.source_seconds, total_seconds=args.total_seconds,
+                          run=partial(run_source, verbose=args.verbose))
     # Preserve the existing collection timestamp convention (after fetches).
     collected = datetime.now(timezone.utc).isoformat()
     usable = record_run(args.output_dir, collected, batches)
