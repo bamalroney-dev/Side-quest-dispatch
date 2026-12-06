@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source health",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "snapshot_run_id",
+    "collected_at",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "snapshot_run_id": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "status",
+          "records",
+          "new",
+          "previously_seen",
+          "duplicates_in_run",
+          "last_success_at",
+          "latest_published_at",
+          "retries",
+          "checks"
+        ],
+        "properties": {
+          "source": {
+            "enum": [
+              "Disney Food Blog",
+              "Pokémon TCG",
+              "Epic Games Store",
+              "Amazon Luna (Prime Gaming)",
+              "Old School RuneScape"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded",
+              "failed"
+            ]
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "new": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "previously_seen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duplicates_in_run": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_success_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "latest_published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "retries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": false
+}

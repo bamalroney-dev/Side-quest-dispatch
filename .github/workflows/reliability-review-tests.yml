@@ -1,0 +1,26 @@
+name: Reliability contract review tests
+on:
+  push:
+    branches:
+      - feature/reliable-briefing-pipeline
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    if: github.ref == 'refs/heads/feature/reliable-briefing-pipeline'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Existing repository tests
+        run: python -m unittest discover -s tests -v
+      - name: Research tests including reliability contract
+        if: always()
+        run: python -m unittest discover -s research/tests -v

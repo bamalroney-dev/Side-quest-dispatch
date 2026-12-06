@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Claim verification",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "run_id",
+    "collected_at",
+    "checked_at",
+    "articles"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "articles": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^https://",
+        "format": "source-url"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "claims"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "claims": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "status",
+                "evidence_url"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "verified",
+                    "unverified",
+                    "conflict",
+                    "unavailable"
+                  ]
+                },
+                "evidence_url": {
+                  "type": "string",
+                  "pattern": "^https://",
+                  "format": "source-url"
+                },
+                "value": {},
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "status": {
+                        "const": "verified"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "value"
+                    ]
+                  },
+                  "else": {
+                    "required": [
+                      "reason"
+                    ],
+                    "not": {
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
