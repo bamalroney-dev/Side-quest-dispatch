@@ -4,7 +4,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import sqlite3
 import subprocess
 import tempfile
@@ -14,6 +13,8 @@ from time import monotonic
 
 from .execution import positive_seconds
 from .storage import write_json
+from .contract import validate_document
+from jsonschema import ValidationError
 
 LOG = logging.getLogger(__name__)
 WORKFLOW = ".github/workflows/research-collection.yml"
@@ -50,11 +51,35 @@ def validate_history(path, *, deadline=None, clock=monotonic):
             raise TimeoutError("History validation budget exhausted")
         return row[0]
 
-def eligible(run, repo):
+def eligible(run, repo, *, history=False):
     return (run.get("path") == WORKFLOW and run.get("head_branch") == "main"
-            and run.get("status") == "completed" and run.get("conclusion") == "success"
+            and run.get("status") == "completed" and run.get("conclusion") in ({"success", "failure"} if history else {"success"})
             and run.get("event") in {"schedule", "workflow_dispatch"}
             and (run.get("head_repository") or {}).get("full_name", "").lower() == repo.lower())
+
+def validate_checkpoint(directory, *, deadline, clock):
+    """Accept committed history even if verification or editorial readiness failed."""
+    number = validate_history(directory / "history.sqlite3", deadline=deadline, clock=clock)
+    health = validate_document("source-health", json.loads((directory / "source-health.json").read_text(encoding="utf-8")))
+    latest = validate_document("latest", json.loads((directory / "latest.json").read_text(encoding="utf-8")))
+    with closing(sqlite3.connect((directory / "history.sqlite3").resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+        db.set_progress_handler(lambda: int(clock() >= deadline), 1000)
+        row = db.execute("SELECT health FROM runs WHERE id=?", (number,)).fetchone()
+        current = db.execute("SELECT snapshot FROM runs WHERE snapshot IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
+        expected = json.loads(current[0]) if current else {
+            "schema_version": 1, "run_id": None, "collected_at": None,
+            "articles": [], "previously_seen_urls": []}
+        if json.loads(row[0]) != health or latest != expected:
+            raise ValueError("History checkpoint exports do not match database")
+    inherited_gap = False
+    if (directory / "history-report.json").exists():
+        prior = validate_document("history-report", json.loads((directory / "history-report.json").read_text(encoding="utf-8")))
+        if prior["status"] == "failed":
+            raise ValueError("Checkpoint did not restore history")
+        inherited_gap = prior["history_gap_possible"]
+    if clock() >= deadline:
+        raise TimeoutError("History checkpoint budget exhausted")
+    return number, inherited_gap
 
 def restore(directory, repo, *, explicit_id=None, new_history=False, seconds=120,
             runner=subprocess.run, clock=monotonic):
@@ -94,36 +119,36 @@ def restore(directory, repo, *, explicit_id=None, new_history=False, seconds=120
             if runs[0].get("id") != number:
                 raise ValueError("Explicit run ID mismatch")
         else:
-            runs = json.loads(gh("api", f"repos/{repo}/actions/workflows/research-collection.yml/runs?branch=main&status=success&per_page={MAX_CANDIDATES}"))["workflow_runs"]
+            runs = json.loads(gh("api", f"repos/{repo}/actions/workflows/research-collection.yml/runs?branch=main&status=completed&per_page={MAX_CANDIDATES}"))["workflow_runs"]
         # GitHub returns newest first; explicitly sort by creation date, then run ID.
         runs = sorted(runs, key=lambda item: (item.get("created_at", ""), run_id(item["id"])), reverse=True)[:MAX_CANDIDATES]
         if not runs:
-            raise ValueError("No prior successful history; explicit new baseline required")
+            raise ValueError("No prior completed history; explicit new baseline required")
         for run in runs:
             number = run_id(run["id"])
             attempt = {"run_id": number, "status": "failed"}
             report["attempts"].append(attempt)
             try:
-                if not eligible(run, repo):
+                if not eligible(run, repo, history=True):
                     raise ValueError("History run failed provenance checks")
                 with tempfile.TemporaryDirectory(prefix=".history-", dir=directory) as tmp:
                     gh("run", "download", str(number), "--repo", repo, "--name", "research-data", "--dir", tmp)
                     source = Path(tmp) / "history.sqlite3"
-                    snapshot_id = validate_history(source, deadline=start+seconds, clock=clock)
+                    snapshot_id, inherited_gap = validate_checkpoint(Path(tmp), deadline=start+seconds, clock=clock)
                     # Hard link publishes the validated file atomically and refuses overwrite.
                     os.link(source, destination)
                 attempt["status"] = "ok"
                 recovered = len(report["attempts"]) > 1
                 report.update(status="recovered" if recovered else "restored", selected_run_id=number,
-                              snapshot_run_id=snapshot_id, history_gap_possible=recovered)
+                              snapshot_run_id=snapshot_id, history_gap_possible=recovered or inherited_gap or explicit_id is not None)
                 return finish()
-            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError) as exc:
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError, ValidationError) as exc:
                 attempt["error"] = type(exc).__name__
                 LOG.warning("History run %s rejected: %s", number, type(exc).__name__)
                 if destination.exists() or clock()-start >= seconds:
                     break
         report["errors"].append("No eligible valid history artifact restored; collection blocked")
-    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError, ValidationError) as exc:
         report["errors"].append(f"History restoration failed: {type(exc).__name__}")
         LOG.warning("History restoration failed: %s", type(exc).__name__)
     return finish()

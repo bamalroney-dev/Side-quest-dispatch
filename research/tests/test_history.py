@@ -40,6 +40,9 @@ class HistoryTests(unittest.TestCase):
                 path.write_bytes(b"not a database")
             else:
                 shutil.copyfile(self.source / "history.sqlite3", path)
+                for name in ("latest.json", "source-health.json", "history-report.json"):
+                    if (self.source / name).exists():
+                        shutil.copyfile(self.source / name, Path(args[-1]) / name)
             return subprocess.CompletedProcess(args, 0, stdout="")
         return invoke
 
@@ -99,3 +102,46 @@ class HistoryTests(unittest.TestCase):
     def test_history_validation_rejects_expired_deadline(self):
         with self.assertRaises(TimeoutError):
             validate_history(self.source / "history.sqlite3", deadline=1, clock=lambda: 2)
+
+    def test_failed_verification_run_preserves_committed_history(self):
+        result = restore(self.dest, REPO, runner=self.runner([run(11, conclusion="failure"), run(10)]))
+        self.assertEqual(result["selected_run_id"], 11)
+        self.assertFalse(result["history_gap_possible"])
+
+    def test_failed_run_without_exports_falls_back(self):
+        real = self.runner([run(11, conclusion="failure"), run(10)])
+        def invoke(args, **kwargs):
+            result = real(args, **kwargs)
+            if args[1] == "run" and args[3] == "11":
+                (Path(args[-1]) / "source-health.json").unlink()
+            return result
+        result = restore(self.dest, REPO, runner=invoke)
+        self.assertEqual(result["selected_run_id"], 10)
+        self.assertTrue(result["history_gap_possible"])
+
+    def test_mismatched_history_exports_rejected(self):
+        real = self.runner([run(11), run(10)])
+        def invoke(args, **kwargs):
+            result = real(args, **kwargs)
+            if args[1] == "run" and args[3] == "11":
+                p = Path(args[-1]) / "latest.json"
+                data = json.loads(p.read_text())
+                data["run_id"] += 1
+                p.write_text(json.dumps(data))
+            return result
+        result = restore(self.dest, REPO, runner=invoke)
+        self.assertEqual(result["selected_run_id"], 10)
+        self.assertTrue(result["history_gap_possible"])
+
+    def test_inherited_history_gap_remains_visible(self):
+        from research.storage import write_json
+        write_json(self.source / "history-report.json", {"schema_version": 1, "status": "new_baseline",
+            "selected_run_id": None, "snapshot_run_id": None, "history_gap_possible": True,
+            "attempts": [], "errors": [], "duration_seconds": 0})
+        result = restore(self.dest, REPO, runner=self.runner([run(10)]))
+        self.assertEqual(result["status"], "restored")
+        self.assertTrue(result["history_gap_possible"])
+
+    def test_exact_history_selection_discloses_possible_gap(self):
+        result = restore(self.dest, REPO, explicit_id=10, runner=self.runner([run(10)]))
+        self.assertTrue(result["history_gap_possible"])

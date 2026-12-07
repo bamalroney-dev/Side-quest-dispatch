@@ -162,6 +162,10 @@ def status_markdown(status, notion_url=None):
         f"Collection checked {status['checked_at']}. {labels[status['archive_status']]}.",
         "", " · ".join(links), "",
     ]
+    if status.get("reliability_status"):
+        lines.append(f"Reliability: **{status['reliability_status']}**.")
+        lines.extend("- Warning: " + warning for warning in status.get("reliability_warnings", []))
+        lines.append("")
     for source in status["sources"]:
         flags = [source["status"]]
         if source["stale_collection"]:
