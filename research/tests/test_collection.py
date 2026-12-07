@@ -116,9 +116,7 @@ class StorageTests(unittest.TestCase):
         record_run(self.directory, NOW, [first])
         success = self.read("latest.json")
         failure = FixtureClient(FetchError("forbidden", 1, 403), b"<html></html>", b"<html></html>")
-        with patch.object(__main__, "HttpClient", return_value=failure), patch.object(
-            __main__, "COLLECTORS", (disney_food_blog.collect,),
-        ), patch.object(sys, "argv", ["research", "--output-dir", str(self.directory)],
+        with patch.object(__main__, "collect_all", return_value=[disney_food_blog.collect(failure)]), patch.object(sys, "argv", ["research", "--output-dir", str(self.directory)],
         ):
             self.assertEqual(__main__.main(), 1)
         self.assertEqual(self.read("latest.json"), success)

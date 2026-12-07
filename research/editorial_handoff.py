@@ -52,7 +52,7 @@ def receipt_from_markdown(markdown, run_id):
     return receipt
 
 
-def prepare(snapshot, report, verification, run_id, prior_receipts, now):
+def prepare(snapshot, report, verification, run_id, prior_receipts, now, *, manifest=None):
     run_id = run_number(run_id)
     candidates = briefing_candidates(snapshot, report)
     if (verification["run_id"], verification["collected_at"]) != (snapshot["run_id"], snapshot["collected_at"]):
@@ -81,15 +81,22 @@ def prepare(snapshot, report, verification, run_id, prior_receipts, now):
     _, _, body = rendered.partition("\n\n")
     # The first part is the Markdown title. Notion displays the page title separately.
     encoded = json.dumps(receipt, ensure_ascii=False, separators=(",", ":"))
+    reliability = ""
+    if manifest:
+        reliability = f"Reliability status: **{manifest['status']}**.\n\n"
+        for warning in manifest.get("warnings", []):
+            reliability += f"- {warning}\n"
+        if manifest.get("warnings"):
+            reliability += "\n"
     content = (
         f"Editorial review draft from {markdown_link('the GitHub Actions run', run_link(run_id))}.\n\n"
-        f"{body.rstrip()}\n\n"
+        f"{reliability}{body.rstrip()}\n\n"
         f"## {RECEIPT_HEADING}\n\n```json\n{encoded}\n```\n"
     )
     return receipt, content
 
 
-def archive(store, parent, snapshot, report, verification, run_id, now):
+def archive(store, parent, snapshot, report, verification, run_id, now, *, manifest=None):
     run_id = run_number(run_id)
     pages = store.review_pages(parent)
     if run_id in pages:
@@ -102,7 +109,7 @@ def archive(store, parent, snapshot, report, verification, run_id, now):
         return {"status": "existing", "id": page["id"], "receipt": receipt}
     receipts = [receipt_from_markdown(store.markdown(page["id"]), number)
                 for number, page in pages.items()]
-    receipt, content = prepare(snapshot, report, verification, run_id, receipts, now)
+    receipt, content = prepare(snapshot, report, verification, run_id, receipts, now, manifest=manifest)
     if not content:
         return {"status": "no_changes", "id": None, "receipt": receipt}
     page = store.create_review(parent, title_for(run_id), content)
@@ -155,6 +162,10 @@ def status_markdown(status, notion_url=None):
         f"Collection checked {status['checked_at']}. {labels[status['archive_status']]}.",
         "", " · ".join(links), "",
     ]
+    if status.get("reliability_status"):
+        lines.append(f"Reliability: **{status['reliability_status']}**.")
+        lines.extend("- Warning: " + warning for warning in status.get("reliability_warnings", []))
+        lines.append("")
     for source in status["sources"]:
         flags = [source["status"]]
         if source["stale_collection"]:

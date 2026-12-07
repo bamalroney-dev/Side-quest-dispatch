@@ -206,6 +206,165 @@
         "type": "string",
         "pattern": "^[a-f0-9]{64}$"
       }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "status",
+        "selected_run_id",
+        "snapshot_run_id",
+        "history_gap_possible",
+        "attempts",
+        "errors",
+        "duration_seconds"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "status": {
+          "enum": [
+            "failed",
+            "restored",
+            "recovered",
+            "local",
+            "new_baseline"
+          ]
+        },
+        "selected_run_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "snapshot_run_id": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "history_gap_possible": {
+          "type": "boolean"
+        },
+        "attempts": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "run_id",
+              "status"
+            ],
+            "properties": {
+              "run_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "failed"
+                ]
+              },
+              "error": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "errors": {
+                "minItems": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "errors": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "recovered",
+                  "new_baseline"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "history_gap_possible": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "restored",
+                  "recovered"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selected_run_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "snapshot_run_id": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "additionalProperties": false,

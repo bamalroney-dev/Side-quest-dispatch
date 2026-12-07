@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "started_at",
+    "finished_at",
+    "duration_seconds",
+    "source_budget_seconds",
+    "collection_budget_seconds",
+    "usable",
+    "sources"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "source_budget_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "collection_budget_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "usable": {
+      "type": "boolean"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "status",
+          "attempted",
+          "records",
+          "duration_seconds",
+          "execution_error"
+        ],
+        "properties": {
+          "source": {
+            "enum": [
+              "Disney Food Blog",
+              "Pokémon TCG",
+              "Epic Games Store",
+              "Amazon Luna (Prime Gaming)",
+              "Old School RuneScape"
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded",
+              "failed"
+            ]
+          },
+          "attempted": {
+            "type": "boolean"
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "execution_error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
