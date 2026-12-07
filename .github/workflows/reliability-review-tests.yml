@@ -38,7 +38,7 @@ jobs:
         if: always()
         run: python -m unittest discover -s research/tests -v
   review-collection:
-    if: github.ref == 'refs/heads/feature/reliable-briefing-pipeline' && github.event_name == 'workflow_dispatch' && inputs.run_collection
+    if: github.ref == 'refs/heads/feature/reliable-briefing-pipeline' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_collection))
     needs: offline-tests
     permissions:
       contents: read
@@ -86,10 +86,22 @@ jobs:
           args=()
           if [[ -n "$RESEARCH_DATE" ]]; then args+=(--expected-date "$RESEARCH_DATE"); fi
           timeout --kill-after=5s 60s python -m research.manifest --data-dir review-research-data "${args[@]}"
+      - name: Offline editorial preview
+        run: python -m research.editorial_cli preview --run-id "$GITHUB_RUN_ID" --data-dir review-research-data --output-dir review-editorial-output
+      - name: Inspect review outputs
+        if: always()
+        run: |
+          for name in history-report.json execution-report.json validation-report.json run-manifest.json; do
+            if [[ -f "review-research-data/$name" ]]; then echo "=== $name ==="; cat "review-research-data/$name"; fi
+          done
+          if [[ -f review-editorial-output/archive-receipt.json ]]; then cat review-editorial-output/archive-receipt.json; fi
+          if [[ -f review-editorial-output/command-center.md ]]; then cat review-editorial-output/command-center.md; fi
       - name: Upload isolated review diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: research-data-review
-          path: review-research-data/
+          path: |
+            review-research-data/
+            review-editorial-output/
           if-no-files-found: warn
