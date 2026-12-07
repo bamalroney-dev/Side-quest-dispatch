@@ -1,5 +1,5 @@
+# RELIABILITY_CONTRACT_V1
 name: Research collection
-
 on:
   schedule:
     - cron: '0 18 * * *'
@@ -7,67 +7,74 @@ on:
   workflow_dispatch:
     inputs:
       history_run_id:
-        description: Optional prior research workflow run ID to continue its history
+        description: Optional exact successful main-branch history run
         required: false
         type: string
-
+      new_history:
+        description: Explicitly authorize a fresh history baseline
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
-
 concurrency:
   group: research-collection-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
   collect:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install collector dependencies
-        run: python -m pip install -r research/requirements.txt
+      - run: python -m pip install -r research/requirements.txt
       - name: Run offline tests
         run: |
           python -m unittest discover -s tests -v
           python -m unittest discover -s research/tests -v
-      - name: Choose the prior history run
+      - name: Pin intended Central date
+        run: echo "RESEARCH_DATE=$(TZ=America/Chicago date +%F)" >> "$GITHUB_ENV"
+      - name: Restore history
         id: history
         env:
           GH_TOKEN: ${{ github.token }}
           HISTORY_RUN_ID: ${{ inputs.history_run_id }}
+          NEW_HISTORY: ${{ inputs.new_history }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
-            HISTORY_RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/research-collection.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
-          fi
-          if [[ -n "$HISTORY_RUN_ID" && ! "$HISTORY_RUN_ID" =~ ^[1-9][0-9]{0,19}$ ]]; then
-            echo "::error::Use a GitHub Actions run ID for history."
-            exit 1
-          fi
-          echo "run_id=$HISTORY_RUN_ID" >> "$GITHUB_OUTPUT"
-      - name: Restore prior research history
-        if: steps.history.outputs.run_id != ''
-        uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.history.outputs.run_id }}
-          name: research-data
-          path: prior-research-data
-      - name: Reuse the saved database
-        if: steps.history.outputs.run_id != ''
-        run: |
-          mkdir -p research-data
-          cp prior-research-data/history.sqlite3 research-data/history.sqlite3
-      - name: Collect research
+          args=()
+          if [[ -n "$HISTORY_RUN_ID" ]]; then args+=(--run-id "$HISTORY_RUN_ID"); fi
+          if [[ "$NEW_HISTORY" == true ]]; then args+=(--new-history); fi
+          python -m research.history --data-dir research-data --seconds 120 "${args[@]}"
+      - name: Collect sources within budgets
         id: collection
-        run: python -m research
-      - name: Verify official claims and generate briefing draft
-        run: python -m research.briefing --verify --output research-data/briefing-draft.md
-      - name: Upload snapshot, source health, and history
-        if: always() && (steps.collection.outcome == 'success' || steps.collection.outcome == 'failure')
+        run: python -m research --output-dir research-data --source-seconds 120 --total-seconds 660
+      - name: Verify claims and draft
+        id: verification
+        run: timeout --kill-after=5s 150s python -m research.briefing --data-dir research-data --verify --output research-data/briefing-draft.md
+      - name: Validate review package
+        id: validation
+        run: timeout --kill-after=5s 30s python -m research.validate --data-dir research-data --expected-date "$RESEARCH_DATE"
+      - name: Finalize manifest and summary
+        if: always()
+        env:
+          STAGE_HISTORY: ${{ steps.history.outcome }}
+          STAGE_COLLECTION: ${{ steps.collection.outcome }}
+          STAGE_VERIFICATION: ${{ steps.verification.outcome }}
+          STAGE_VALIDATION: ${{ steps.validation.outcome }}
+        run: |
+          args=()
+          if [[ -n "$RESEARCH_DATE" ]]; then args+=(--expected-date "$RESEARCH_DATE"); fi
+          timeout --kill-after=5s 60s python -m research.manifest --data-dir research-data "${args[@]}"
+      - name: Upload research package and diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: research-data

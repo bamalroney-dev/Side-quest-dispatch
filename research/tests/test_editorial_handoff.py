@@ -17,7 +17,8 @@ from research.verification import verify
 class ProvenanceTests(unittest.TestCase):
     def setUp(self):
         self.source = {"path": ".github/workflows/research-collection.yml", "head_branch": "main",
-                       "event": "schedule", "status": "completed"}
+                       "event": "schedule", "status": "completed", "conclusion": "success",
+                       "head_repository": {"full_name": "owner/repo"}, "id": 123}
 
     def check_run(self, **overrides):
         output = json.dumps({**self.source, **overrides})
@@ -35,7 +36,8 @@ class ProvenanceTests(unittest.TestCase):
             {"event": "pull_request"},
             {"path": ".github/workflows/research-editorial.yml"},
             {"head_branch": "test"},
-            {"status": "in_progress"},
+            {"status": "in_progress"}, {"conclusion": "failure"}, {"id": 124},
+            {"head_repository": {"full_name": "other/repo"}},
         ):
             with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "Research collection"):
                 self.check_run(**overrides)

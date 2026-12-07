@@ -11,6 +11,8 @@ from .editorial_handoff import (
     archive, prepare, receipt_from_markdown, run_number, status_markdown, status_report, title_for,
 )
 from .notion_archive import NotionArchive
+from .handoff_gate import check_package, producer_requires_manifest
+from .history import eligible
 from .review_pr import command, open_draft, render_edition
 from .storage import write_json
 
@@ -28,13 +30,9 @@ def notion():
 
 def check_provenance(repo, run_id):
     source = json.loads(command("gh", "api", f"repos/{repo}/actions/runs/{run_id}").stdout)
-    if (
-        source["path"] != ".github/workflows/research-collection.yml"
-        or source["head_branch"] != "main"
-        or source["event"] not in {"workflow_dispatch", "schedule"}
-        or source["status"] != "completed"
-    ):
-        raise ValueError("Use a completed Research collection run on main")
+    if not eligible(source, repo) or source.get("id") != run_id:
+        raise ValueError("Use a successful completed Research collection run on main")
+    return source
 
 
 def parse_args():
@@ -50,7 +48,10 @@ def parse_args():
     parser.add_argument("--select-url", action="append", default=[])
     parser.add_argument("--open-pr", action="store_true")
     parser.add_argument("--check-run-provenance", action="store_true")
+    parser.add_argument("--require-manifest", action="store_true", help="Verify the local producer package for an offline preview")
     args = parser.parse_args()
+    if args.require_manifest and (args.operation != "preview" or args.check_run_provenance):
+        parser.error("--require-manifest is only for isolated preview")
     if args.open_pr and (args.operation != "review" or args.receipt):
         parser.error("Opening a draft PR requires a receipt read directly from Notion")
     if args.operation == "review" and not args.edition_date:
@@ -83,9 +84,16 @@ def main():
     now = datetime.now(timezone.utc)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     try:
-        if args.check_run_provenance:
-            check_provenance(os.environ.get("GITHUB_REPOSITORY", "bamalroney-dev/Side-quest-dispatch"),
-                             args.run_id)
+        manifest = None
+        if args.check_run_provenance or args.operation == "archive" or args.open_pr:
+            repo = os.environ.get("GITHUB_REPOSITORY", "bamalroney-dev/Side-quest-dispatch")
+            source = check_provenance(repo, args.run_id)
+            required = producer_requires_manifest(repo, source, command)
+            manifest = check_package(args.data_dir, args.run_id, source["head_sha"], "refs/heads/main", now=now, require=required)
+            print("Reliability gate passed" if manifest else "Legacy producer: existing snapshot validation applies")
+        elif args.require_manifest:
+            manifest = check_package(args.data_dir, args.run_id, os.environ["GITHUB_SHA"], os.environ["GITHUB_REF"], now=now)
+            print("Reliability gate passed (offline preview)")
         report = read_json(args.data_dir / "source-health.json")
         handoff = {"status": "failed"}
         try:
@@ -96,10 +104,10 @@ def main():
                 return
             if args.operation == "archive":
                 store, parent = notion()
-                handoff = archive(store, parent, snapshot, report, verification, args.run_id, now)
+                handoff = archive(store, parent, snapshot, report, verification, args.run_id, now, manifest=manifest)
             else:
                 receipts = read_json(args.receipts) if args.receipts else []
-                receipt, content = prepare(snapshot, report, verification, args.run_id, receipts, now)
+                receipt, content = prepare(snapshot, report, verification, args.run_id, receipts, now, manifest=manifest)
                 handoff = {"status": "preview" if content else "no_changes", "receipt": receipt}
                 if content:
                     (args.output_dir / "notion-review.md").write_text(content, encoding="utf-8")
@@ -112,11 +120,14 @@ def main():
                                        last_success_id=args.last_success_run_id)
                 # Workflow output is readable by repository users. Keep private Notion IDs out of uploads.
                 status.pop("notion_page_id", None)
+                if manifest:
+                    status["reliability_status"] = manifest["status"]
+                    status["reliability_warnings"] = manifest.get("warnings", [])
                 write_json(args.output_dir / "command-center.json", status)
                 (args.output_dir / "command-center.md").write_text(
                     status_markdown(status), encoding="utf-8",
                 )
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Editorial handoff failed. {exc}\n")
 
 

@@ -87,7 +87,7 @@ jobs:
           if [[ -n "$RESEARCH_DATE" ]]; then args+=(--expected-date "$RESEARCH_DATE"); fi
           timeout --kill-after=5s 60s python -m research.manifest --data-dir review-research-data "${args[@]}"
       - name: Offline editorial preview
-        run: python -m research.editorial_cli preview --run-id "$GITHUB_RUN_ID" --data-dir review-research-data --output-dir review-editorial-output
+        run: python -m research.editorial_cli preview --run-id "$GITHUB_RUN_ID" --data-dir review-research-data --output-dir review-editorial-output --require-manifest
       - name: Inspect review outputs
         if: always()
         run: |

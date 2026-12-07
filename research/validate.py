@@ -41,6 +41,21 @@ def inspect(directory, expected_date=None, *, now=None):
                 documents[name] = payload.decode("utf-8")
         except (OSError, ValueError, ValidationError) as exc:
             errors.append(f"{name}: {getattr(exc, 'message', str(exc))}")
+    # Optional for legacy packages; mandatory for new handoff packages.
+    for name in ("history-report.json", "execution-report.json"):
+        path = directory / name
+        if path.exists():
+            try:
+                payload = path.read_bytes()
+                hashes[name] = hashlib.sha256(payload).hexdigest()
+                if name == "history-report.json":
+                    validate_document("history-report", json.loads(payload))
+                else:
+                    execution = json.loads(payload)
+                    if not isinstance(execution, dict) or execution.get("schema_version") != 1 or not isinstance(execution.get("sources"), list):
+                        raise ValueError("Invalid execution diagnostics")
+            except (OSError, ValueError, ValidationError) as exc:
+                errors.append(f"{name}: {getattr(exc, 'message', str(exc))}")
     snapshot = documents.get("latest.json", {})
     report = documents.get("source-health.json", {})
     verification = documents.get("claim-verification.json", {})
