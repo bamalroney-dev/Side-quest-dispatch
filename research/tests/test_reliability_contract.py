@@ -186,6 +186,7 @@ class ContractTests(unittest.TestCase):
             "selected_run_id": 100, "snapshot_run_id": 3, "history_gap_possible": True,
             "attempts": [{"run_id": 101, "status": "failed", "error": "TimeoutExpired"},
                          {"run_id": 100, "status": "ok"}], "errors": [], "duration_seconds": 2.0})
+        self.assertTrue(self.validate()["valid"])
         manifest = build(self.directory, STAGES, NOW)
         self.assertEqual(manifest["status"], "partial")
         self.assertTrue(manifest["handoff_ready"])
