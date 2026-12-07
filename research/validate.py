@@ -48,12 +48,7 @@ def inspect(directory, expected_date=None, *, now=None):
             try:
                 payload = path.read_bytes()
                 hashes[name] = hashlib.sha256(payload).hexdigest()
-                if name == "history-report.json":
-                    validate_document("history-report", json.loads(payload))
-                else:
-                    execution = json.loads(payload)
-                    if not isinstance(execution, dict) or execution.get("schema_version") != 1 or not isinstance(execution.get("sources"), list):
-                        raise ValueError("Invalid execution diagnostics")
+                documents[name] = validate_document(name[:-5], json.loads(payload))
             except (OSError, ValueError, ValidationError) as exc:
                 errors.append(f"{name}: {getattr(exc, 'message', str(exc))}")
     snapshot = documents.get("latest.json", {})
@@ -89,6 +84,19 @@ def inspect(directory, expected_date=None, *, now=None):
                     errors.append("Coverage mismatch: " + source["source"])
                 if source["status"] == "failed" and records:
                     errors.append("Failed source returned records: " + source["source"])
+            execution = documents.get("execution-report.json")
+            if execution:
+                started = datetime.fromisoformat(execution["started_at"])
+                ended = datetime.fromisoformat(execution["finished_at"])
+                if not started <= collected <= ended <= now or not execution["usable"]:
+                    errors.append("Execution chronology or usability mismatch")
+                by_source = {item["source"]: item for item in execution["sources"]}
+                if set(by_source) != SOURCE_NAMES:
+                    errors.append("Execution source coverage mismatch")
+                for source in sources:
+                    item = by_source.get(source["source"])
+                    if not item or any(item[key] != source.get(key) for key in ("status", "attempted", "duration_seconds", "execution_error")) or item["records"] != source["records"] + source["duplicates_in_run"]:
+                        errors.append("Execution diagnostics mismatch: " + source["source"])
             if all(s["status"] == "failed" for s in sources):
                 errors.append("All sources failed")
             expected_claims = {}
@@ -129,6 +137,8 @@ def inspect(directory, expected_date=None, *, now=None):
             errors.append(f"Invalid research documents: {getattr(exc, 'message', str(exc))}")
     try:
         with closing(sqlite3.connect((directory / "history.sqlite3").resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            if db.execute("PRAGMA foreign_key_check").fetchone():
+                errors.append("SQLite foreign key check failed")
             if db.execute("PRAGMA integrity_check").fetchone() != ("ok",):
                 errors.append("SQLite integrity check failed")
             row = db.execute("SELECT snapshot, health FROM runs ORDER BY id DESC LIMIT 1").fetchone()

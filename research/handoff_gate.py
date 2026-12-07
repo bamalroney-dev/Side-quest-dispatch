@@ -40,7 +40,7 @@ def check_package(directory, run_id, commit_sha, ref, *, now=None, require=True)
             raise ValueError("Artifact validation or checksum mismatch")
         if not {"history-report.json", "execution-report.json"} <= set(actual["sha256"]):
             raise ValueError("Required execution diagnostics missing")
-        rebuilt = build(directory, manifest["stages"], finished, expected_date=manifest["briefing_date"])
+        rebuilt = build(directory, manifest["stages"], finished, expected_date=manifest["briefing_date"], require_diagnostics=True)
         for key in ("status", "handoff_ready", "snapshot_run_id", "sources", "history", "warnings", "errors", "sha256"):
             if rebuilt.get(key) != manifest.get(key):
                 raise ValueError("Manifest state mismatch: " + key)

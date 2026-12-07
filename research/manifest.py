@@ -13,7 +13,7 @@ from .validate import central_date, inspect
 STAGES = ("history", "collection", "verification", "validation")
 OUTCOMES = {"success", "failure", "cancelled", "skipped", "unknown"}
 
-def build(directory, stages, now, *, expected_date=None):
+def build(directory, stages, now, *, expected_date=None, require_diagnostics=False):
     expected_date = expected_date or central_date(now)
     errors = []
     def read(name):
@@ -39,6 +39,8 @@ def build(directory, stages, now, *, expected_date=None):
             if current != validation:
                 errors.append("Validation report does not match current package")
                 errors.extend(current["errors"])
+    if require_diagnostics and not {"history-report.json", "execution-report.json"} <= set(validation.get("sha256", {})):
+        errors.append("Required execution diagnostics missing")
     sources = health.get("sources", [])
     warnings = []
     history = read("history-report") if (directory / "history-report.json").exists() else None
@@ -64,10 +66,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("research-data"))
     parser.add_argument("--expected-date", help="Intended Central date, set at collection start")
+    parser.add_argument("--require-diagnostics", action="store_true")
     args = parser.parse_args()
     args.data_dir.mkdir(parents=True, exist_ok=True)
     stages = {key: os.getenv("STAGE_" + key.upper(), "unknown") for key in STAGES}
-    manifest = build(args.data_dir, stages, datetime.now(timezone.utc), expected_date=args.expected_date)
+    manifest = build(args.data_dir, stages, datetime.now(timezone.utc), expected_date=args.expected_date, require_diagnostics=args.require_diagnostics)
     write_json(args.data_dir / "run-manifest.json", manifest)
     lines = ["# Research collection: " + manifest["status"], "",
              "Handoff ready: " + str(manifest["handoff_ready"]), ""]

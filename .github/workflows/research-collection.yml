@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       history_run_id:
-        description: Optional exact successful main-branch history run
+        description: Optional exact completed main-branch history checkpoint
         required: false
         type: string
       new_history:
@@ -72,7 +72,7 @@ jobs:
         run: |
           args=()
           if [[ -n "$RESEARCH_DATE" ]]; then args+=(--expected-date "$RESEARCH_DATE"); fi
-          timeout --kill-after=5s 60s python -m research.manifest --data-dir research-data "${args[@]}"
+          timeout --kill-after=5s 60s python -m research.manifest --require-diagnostics --data-dir research-data "${args[@]}"
       - name: Upload research package and diagnostics
         if: always()
         uses: actions/upload-artifact@v4
