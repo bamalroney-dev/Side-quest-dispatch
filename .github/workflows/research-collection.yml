@@ -2,10 +2,14 @@
 name: Research collection
 on:
   schedule:
-    - cron: '0 18 * * *'
+    - cron: '17 15 * * *'
       timezone: America/Chicago
   workflow_dispatch:
     inputs:
+      delivery_recovery:
+        description: Recovery dispatch (automatically archive verified results)
+        type: boolean
+        default: false
       history_run_id:
         description: Optional exact completed main-branch history checkpoint
         required: false
@@ -74,9 +78,25 @@ jobs:
           if [[ -n "$RESEARCH_DATE" ]]; then args+=(--expected-date "$RESEARCH_DATE"); fi
           timeout --kill-after=5s 60s python -m research.manifest --require-diagnostics --data-dir research-data "${args[@]}"
       - name: Upload research package and diagnostics
+        id: research_artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: research-data
           path: research-data/
+          if-no-files-found: error
+      - name: Create briefing input index
+        env:
+          ARTIFACT_ID: ${{ steps.research_artifact.outputs.artifact-id }}
+          RECOVERY: ${{ inputs.delivery_recovery }}
+        run: |
+          mode=manual
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then mode=primary; fi
+          if [[ "$RECOVERY" == true ]]; then mode=recovery; fi
+          python -m research.delivery index --data-dir research-data --artifact-id "$ARTIFACT_ID" --mode "$mode" --output delivery-output/briefing-input-index.json
+      - name: Upload compact briefing index
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefing-input-index
+          path: delivery-output/briefing-input-index.json
           if-no-files-found: error
