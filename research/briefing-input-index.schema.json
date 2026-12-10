@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Validated briefing input index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "github_run_id",
+    "run_url",
+    "commit_sha",
+    "ref",
+    "delivery_mode",
+    "artifact",
+    "briefing_date",
+    "timezone",
+    "collected_at",
+    "snapshot_run_id",
+    "status",
+    "handoff_ready",
+    "warnings",
+    "sources",
+    "records",
+    "new",
+    "previously_seen",
+    "required_inputs",
+    "sha256",
+    "notion_review_title"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1
+    },
+    "github_run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "run_url": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commit_sha": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "delivery_mode": {
+      "enum": [
+        "primary",
+        "manual",
+        "recovery",
+        "review"
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "id"
+      ],
+      "properties": {
+        "name": {
+          "enum": [
+            "research-data",
+            "research-data-review"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "briefing_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "timezone": {
+      "const": "America/Chicago"
+    },
+    "collected_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "snapshot_run_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "handoff_ready": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "status",
+          "records",
+          "new",
+          "previously_seen",
+          "duplicates_in_run"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded",
+              "failed"
+            ]
+          },
+          "records": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "new": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "previously_seen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "duplicates_in_run": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "records": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "new": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "previously_seen": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "required_inputs": {
+      "const": [
+        "latest.json",
+        "source-health.json",
+        "claim-verification.json",
+        "run-manifest.json",
+        "validation-report.json"
+      ]
+    },
+    "sha256": {
+      "type": "object",
+      "required": [
+        "latest.json",
+        "source-health.json",
+        "claim-verification.json",
+        "history.sqlite3",
+        "briefing-draft.md",
+        "history-report.json",
+        "execution-report.json",
+        "run-manifest.json",
+        "validation-report.json"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "notion_review_title": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

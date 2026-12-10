@@ -1,0 +1,122 @@
+name: Reliable delivery review tests
+on:
+  push:
+    branches:
+      - feature/reliable-briefing-delivery
+  workflow_dispatch:
+    inputs:
+      run_collection:
+        description: Optional live review collection (never archives or publishes)
+        type: boolean
+        default: false
+      history_run_id:
+        description: Optional exact completed main-branch history checkpoint
+        type: string
+        required: false
+      new_history:
+        description: Explicitly allow a fresh review-only baseline
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    if: github.ref == 'refs/heads/feature/reliable-briefing-delivery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Existing repository tests
+        run: python -m unittest discover -s tests -v
+      - name: Research tests including reliability contract
+        if: always()
+        run: python -m unittest discover -s research/tests -v
+  review-collection:
+    if: github.ref == 'refs/heads/feature/reliable-briefing-delivery' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.run_collection))
+    needs: offline-tests
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Pin intended Central date
+        run: echo "RESEARCH_DATE=$(TZ=America/Chicago date +%F)" >> "$GITHUB_ENV"
+      - name: Restore history
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_RUN_ID: ${{ inputs.history_run_id }}
+          NEW_HISTORY: ${{ inputs.new_history }}
+        run: |
+          args=()
+          if [[ -n "$HISTORY_RUN_ID" ]]; then args+=(--run-id "$HISTORY_RUN_ID"); fi
+          if [[ "$NEW_HISTORY" == true ]]; then args+=(--new-history); fi
+          python -m research.history --data-dir review-research-data --seconds 120 "${args[@]}"
+      - name: Collect sources within budgets
+        id: collection
+        run: python -m research --output-dir review-research-data --source-seconds 120 --total-seconds 660
+      - name: Verify claims and draft
+        id: verification
+        run: timeout --kill-after=5s 150s python -m research.briefing --data-dir review-research-data --verify --output review-research-data/briefing-draft.md
+      - name: Validate review package
+        id: validation
+        run: timeout --kill-after=5s 30s python -m research.validate --data-dir review-research-data --expected-date "$RESEARCH_DATE"
+      - name: Finalize manifest and summary
+        if: always()
+        env:
+          STAGE_HISTORY: ${{ steps.history.outcome }}
+          STAGE_COLLECTION: ${{ steps.collection.outcome }}
+          STAGE_VERIFICATION: ${{ steps.verification.outcome }}
+          STAGE_VALIDATION: ${{ steps.validation.outcome }}
+        run: |
+          args=()
+          if [[ -n "$RESEARCH_DATE" ]]; then args+=(--expected-date "$RESEARCH_DATE"); fi
+          timeout --kill-after=5s 60s python -m research.manifest --require-diagnostics --data-dir review-research-data "${args[@]}"
+      - name: Offline editorial preview
+        run: python -m research.editorial_cli preview --run-id "$GITHUB_RUN_ID" --data-dir review-research-data --output-dir review-editorial-output --require-manifest
+      - name: Inspect review outputs
+        if: always()
+        run: |
+          for name in history-report.json execution-report.json validation-report.json run-manifest.json; do
+            if [[ -f "review-research-data/$name" ]]; then echo "=== $name ==="; cat "review-research-data/$name"; fi
+          done
+          if [[ -f review-editorial-output/archive-receipt.json ]]; then cat review-editorial-output/archive-receipt.json; fi
+          if [[ -f review-editorial-output/command-center.md ]]; then cat review-editorial-output/command-center.md; fi
+      - name: Upload isolated review diagnostics
+        id: research_artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-data-review
+          path: |
+            review-research-data/
+            review-editorial-output/
+          if-no-files-found: warn
+      - name: Build isolated briefing index
+        env:
+          ARTIFACT_ID: ${{ steps.research_artifact.outputs.artifact-id }}
+        run: python -m research.delivery index --data-dir review-research-data --artifact-id "$ARTIFACT_ID" --artifact-name research-data-review --mode review --output delivery-output/briefing-input-index.json
+      - name: Read-only production recovery probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: timeout --kill-after=5s 150s python -m research.delivery probe --output delivery-output/decision.json
+      - name: Upload review index and recovery decision
+        uses: actions/upload-artifact@v4
+        with:
+          name: briefing-input-index-review
+          path: delivery-output/
+          if-no-files-found: error

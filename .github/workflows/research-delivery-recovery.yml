@@ -1,0 +1,42 @@
+name: Research delivery recovery
+on:
+  schedule:
+    - cron: '37 17 * * *'
+      timezone: America/Chicago
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: research-delivery-recovery
+  cancel-in-progress: false
+jobs:
+  recovery:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Check for valid same-day production artifact
+        id: probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: timeout --kill-after=5s 150s python -m research.delivery probe --output delivery-output/decision.json
+      - name: Request recovery collection only when needed
+        if: steps.probe.outputs.collect == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run research-collection.yml --repo "$GITHUB_REPOSITORY" --ref main -f delivery_recovery=true
+      - name: Upload recovery decision
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-delivery-decision
+          path: delivery-output/decision.json
+          if-no-files-found: warn
