@@ -122,6 +122,9 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
         lines.extend([f"## {name}", "",
                       f"Source health **{source['status']}** · {source['new']} new · "
                       f"{source['previously_seen']} previously seen", ""])
+        if source["status"] != "ok":
+            lines.extend(["**Coverage gap:** source collection was incomplete; absence of candidates "
+                          "is not evidence of no announcements or offers.", ""])
         articles = [article for article in candidates[name]
                     if included_urls is None or article["canonical_url"] in included_urls]
         if name == DFB:
@@ -143,8 +146,13 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
                     lines.append(f"  {line}")
                     reported.add(key)
         if not articles:
-            lines.append("No new or changed candidates to review." if included_urls is not None
-                         else "No candidates in this snapshot.")
+            if source["status"] != "ok":
+                lines.append("No candidates in this snapshot; coverage is unconfirmed.")
+            elif name == "Epic Games Store" and source.get("coverage") == "no_active_eligible_offers":
+                lines.append("No active eligible offers found in the official US promotions response.")
+            else:
+                lines.append("No new or changed candidates to review." if included_urls is not None
+                             else "No candidates in this snapshot.")
         lines.append("")
     return "\n".join(lines)
 
