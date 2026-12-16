@@ -1,0 +1,38 @@
+name: Epic endpoint diagnostic (review only)
+on:
+  push:
+    branches:
+      - review/phase-1c-source-reliability
+    paths:
+      - .github/workflows/epic-endpoint-diagnostic-review.yml
+      - research/epic_diagnostics.py
+      - research/tests/test_epic_diagnostics.py
+      - scripts/epic_offers.py
+      - research/http.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/review/phase-1c-source-reliability'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test diagnostic safeguards
+        run: python -m unittest discover -s research/tests -p test_epic_diagnostics.py -v
+      - name: Check public Epic endpoints without credentials
+        run: timeout --kill-after=5s 120s python -m research.epic_diagnostics --output epic-diagnostic-review/report.json
+      - name: Upload review-only evidence report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: epic-endpoint-diagnostic-review
+          path: epic-diagnostic-review/report.json
+          if-no-files-found: warn
+          retention-days: 14

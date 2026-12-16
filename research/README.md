@@ -173,3 +173,38 @@ Fixtures in `research/tests/fixtures/phase1c` are compact reproductions of
 the observed endpoint and payload shapes, not complete scraped pages. Run
 `python -m unittest discover -s tests -v` and
 `python -m unittest discover -s research/tests -v` before considering approval.
+
+### Epic endpoint diagnostic (review branch only)
+
+The diagnostic is a separate, read-only experiment to investigate HTTP 403
+from GitHub-hosted runners. It never changes the collector, tracker, history,
+briefing index, archive, or public site. The review workflow runs on pushes
+to `review/phase-1c-source-reliability` that change diagnostic files or its
+shared parser/HTTP helpers, with a 120-second execution limit and contents:read.
+It uploads `epic-endpoint-diagnostic-review/report.json` as a distinct
+14-day review artifact. There is no production schedule.
+
+From the repository root, an independent local run is:
+
+```sh
+python -m research.epic_diagnostics --output /tmp/epic-diagnostic-review/report.json
+```
+
+It makes ordinary HTTPS GETs to the existing US promotions feed, the official
+free-games page and up to four exact current offer pages; product identities
+come from the live feed, not a fixed test title. It records HTTP status,
+public final host/path, redirect status, content type, byte count and timing,
+then checks the existing exact product verifier. A reachable landing page,
+matching link or embedded mention is only discovery, not full offer evidence.
+Refused product requests are not retried or worked around; rate-limited store
+requests stop further product checks. No credentials, cookies, full HTML,
+private query values or exception internals are included in the artifact.
+The workflow succeeding means the report was generated, not that the offer
+was verified. Inspect `outcome`, `unresolved_offers` and the individual
+endpoint results.
+
+Do not adopt another evidence provider until it proves the exact offer/edition,
+US zero price and active deadline, with evidence that it includes a paid full
+game. Epic's documented in-game e-commerce SDK is not assumed to provide a
+public all-store catalog. A failed diagnostic remains review evidence; it
+cannot mark an offer verified or clear the tracker.
