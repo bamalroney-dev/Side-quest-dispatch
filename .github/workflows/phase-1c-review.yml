@@ -101,7 +101,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: research-data-phase-1c-review
+          name: research-data-review
           path: |
             review-research-data/
             review-editorial-output/
@@ -109,7 +109,7 @@ jobs:
       - name: Build isolated briefing index
         env:
           ARTIFACT_ID: ${{ steps.research_artifact.outputs.artifact-id }}
-        run: python -m research.delivery index --data-dir review-research-data --artifact-id "$ARTIFACT_ID" --artifact-name research-data-phase-1c-review --mode review --output delivery-output/briefing-input-index.json
+        run: python -m research.delivery index --data-dir review-research-data --artifact-id "$ARTIFACT_ID" --artifact-name research-data-review --mode review --output delivery-output/briefing-input-index.json
       - name: Read-only production recovery probe
         env:
           GH_TOKEN: ${{ github.token }}
