@@ -43,6 +43,14 @@ def build(directory, stages, now, *, expected_date=None, require_diagnostics=Fal
         errors.append("Required execution diagnostics missing")
     sources = health.get("sources", [])
     warnings = []
+    for source in sources:
+        if source["status"] != "ok" and source.get("coverage_diagnostics_version") == 1:
+            reasons = [str(c.get("error", "invalid records")) for c in source["checks"]
+                       if c.get("status") == "failed" or c.get("skipped")]
+            reasons.extend(str(i["reason"]) for i in source.get("coverage_issues", []))
+            why = "; ".join(dict.fromkeys(reasons))[:500] or source.get("execution_error") or "Incomplete coverage"
+            warnings.append(f"{source['source']} {source['status']}: {why}. "
+                            "No-record result is not confirmation of no news/offers.")
     history = read("history-report") if (directory / "history-report.json").exists() else None
     if history:
         if history["status"] == "failed":

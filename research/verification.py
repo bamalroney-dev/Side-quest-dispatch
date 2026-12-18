@@ -9,8 +9,10 @@ from urllib.parse import urlsplit
 from jsonschema import ValidationError
 
 from .disney_food_blog import SOURCE as DFB
-from .gaming import EPIC, EPIC_API, EPIC_URL, LUNA, POKEMON, epic_articles
+from .gaming import EPIC, EPIC_API, EPIC_URL, LUNA, POKEMON, epic_product
 from .http import FetchError
+from scripts.epic_offers import active_offers
+import json
 from .models import validate_article
 
 POKEMON_SCHEDULE = "https://press.pokemon.com/en/Items/Schedule/Trading-Card-Game"
@@ -35,7 +37,7 @@ def briefing_candidates(snapshot, report):
             key=lambda article: (article["canonical_url"] not in seen, article["published_at"] or ""),
             reverse=True,
         )
-        if name == DFB:
+        if name == DFB or (name == EPIC and source.get("coverage_diagnostics_version") == 1):
             unique = {}
             for article in ordered:
                 unique.setdefault(article["canonical_url"], article)
@@ -127,22 +129,24 @@ def pokemon_claims(article, rows, evidence_url):
     return {"subject": product, "claims": claims}
 
 
-def epic_offers(response, now):
-    records, skipped = epic_articles(response, "store_api", now=now)
-    if skipped and not records:
-        raise ValueError("No usable offers in the storefront response")
-    return records
+def epic_offers(response, now, client):
+    offers, issues = active_offers(json.loads(response.body), now,
+                                  fetch_product=lambda url: epic_product(client, url))
+    if issues and not offers:
+        raise ValueError("No verified offers: " + "; ".join(i["reason"] for i in issues))
+    return offers
 
 
 def epic_claims(article, offers, evidence_url):
-    matches = [offer for offer in offers if offer["canonical_url"] == article["canonical_url"]]
+    matches = [offer for offer in offers if offer["claimUrl"] == article["canonical_url"]]
     window = article.get("offer_window")
     if not matches or not window:
         finding = held("No active matching U.S. storefront offer", evidence_url)
         return {"claims": {"current_price": finding, "claim_deadline": finding}}
-    if any(offer["offer_window"] != window for offer in matches):
+    if any(offer["window"] != window for offer in matches):
         finding = held("Collected window and current U.S. storefront data disagree", evidence_url, "conflict")
         return {"claims": {"current_price": finding, "claim_deadline": finding}}
+    evidence_url = matches[0]["evidence_url"]
     return {"subject": matches[0]["title"], "claims": {
         "current_price": verified({"amount_cents": 0, "currency": "USD", "market": "US"}, evidence_url),
         "claim_deadline": verified(window["ends_at"], evidence_url),
@@ -168,7 +172,7 @@ def verify(snapshot, report, client, now):
                             release_rows, pokemon_claims, ("release_date", "msrp"))
     articles.update(check_source(
         client, candidates.get(EPIC), EPIC, EPIC_URL, "application/json",
-        lambda response: epic_offers(response, now), epic_claims, ("current_price", "claim_deadline"),
+        lambda response: epic_offers(response, now, client), epic_claims, ("current_price", "claim_deadline"),
     ))
     for article in candidates.get(LUNA, ()):
         finding = held("Check the account and region-specific claims page", LUNA_CLAIMS)

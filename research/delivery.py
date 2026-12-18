@@ -11,6 +11,7 @@ from pathlib import Path
 from time import monotonic
 
 from .contract import validate_document
+from .execution import RECOVERY_SECONDS
 from .handoff_gate import check_package
 from .history import eligible, run_id
 from .storage import write_json
@@ -102,7 +103,14 @@ def probe(repo, day, *, now=None, runner=subprocess.run, clock=monotonic, second
                 attempt["reason"] = str(exc)[:250]
                 continue
         attempt["status"] = "valid"
+        retry_sources = [s["source"] for s in manifest["sources"]
+                         if s["status"] != "ok" and s["source"] in RECOVERY_SECONDS]
         return {"schema_version": 1, "briefing_date": day, "decision": "skip",
+                "coverage_gaps": [s["source"] for s in manifest["sources"] if s["status"] != "ok"],
+                "source_recovery_needed": retry_sources,
+                "reason": ("Valid partial package; do not dispatch a second full collection. "
+                           "Targeted in-collection recovery is bounded." if manifest["status"] == "partial"
+                           else "Valid complete package"),
                 "selected_run_id": number, "artifact_id": artifact_id,
                 "status": manifest["status"], "warnings": manifest.get("warnings", []),
                 "attempts": attempts}

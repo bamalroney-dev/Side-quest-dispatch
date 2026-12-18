@@ -1,70 +1,41 @@
 """Publish a small US snapshot of Epic's active, free-to-claim base games."""
 import json
-import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
+from types import SimpleNamespace
 
-EPIC_PROMOTIONS = (
-    "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions"
-    "?locale=en-US&country=US&allowCountries=US"
-)
+try:
+    from .epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers
+except ImportError:  # direct script invocation
+    from epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers
+
 SNAPSHOT = Path("data/epic-free-games.json")
 
 
 def utc_date(value):
-    if not isinstance(value, str) or not value.endswith("Z"):
-        return None
     try:
-        return datetime.fromisoformat(value)
+        return datetime.fromisoformat(value) if isinstance(value, str) and value.endswith("Z") else None
     except ValueError:
         return None
 
 
-def current_offers(payload, now):
-    elements = payload["data"]["Catalog"]["searchStore"]["elements"]
-    if not isinstance(elements, list):
-        raise ValueError("Epic returned an unexpected catalog")
-    offers = []
-    for game in elements:
-        price = (game.get("price") or {}).get("totalPrice") or {}
-        if (
-            game.get("offerType") != "BASE_GAME"
-            or price.get("currencyCode") != "USD"
-            or price.get("discountPrice") != 0
-            or (price.get("originalPrice") or 0) <= 0
-        ):
-            continue
+def fetch_product(url):
+    with urlopen(Request(url, headers={"Accept": "text/html", "User-Agent": "SideQuestDispatch/1.0"}), timeout=20) as response:
+        body = response.read(4_000_001)
+        if len(body) > 4_000_000:
+            raise ValueError("Product response exceeds byte limit")
+        return SimpleNamespace(body=body, url=response.geturl())
 
-        title = game.get("title")
-        mappings = game.get("offerMappings") or (game.get("catalogNs") or {}).get("mappings") or []
-        slug = next((m.get("pageSlug") for m in mappings if m.get("pageType") == "productHome"), None)
-        slug = slug or game.get("productSlug")
-        if not title or not slug or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
-            continue
 
-        groups = (game.get("promotions") or {}).get("promotionalOffers") or []
-        deadlines = set()
-        for group in groups:
-            for promo in group.get("promotionalOffers") or []:
-                start = utc_date(promo.get("startDate"))
-                end = utc_date(promo.get("endDate"))
-                discount = promo.get("discountSetting") or {}
-                if (
-                    start and end and start <= now < end
-                    and discount.get("discountType") == "PERCENTAGE"
-                    and discount.get("discountPercentage") == 0
-                ):
-                    deadlines.add(end)
-        if len(deadlines) == 1:
-            offers.append({
-                "title": title,
-                "claimUrl": f"https://store.epicgames.com/en-US/p/{slug}",
-                "deadline": next(iter(deadlines)).isoformat().replace("+00:00", "Z"),
-                # A publicly priced storefront giveaway is claimable with a free Epic account.
-                "subscriptionRequired": False,
-            })
-    return sorted(offers, key=lambda offer: (offer["title"], offer["claimUrl"], offer["deadline"]))
+def current_offers(payload, now, *, product_fetch=fetch_product):
+    offers, issues = active_offers(payload, now, fetch_product=product_fetch)
+    if issues:
+        # Never replace a valid saved offer list with an uncertain empty/partial result.
+        raise ValueError("Epic coverage degraded; snapshot unchanged: " + json.dumps(issues))
+    keys = ("title", "claimUrl", "deadline", "subscriptionRequired")
+    return sorted(({k: offer[k] for k in keys} for offer in offers),
+                  key=lambda offer: (offer["title"], offer["claimUrl"], offer["deadline"]))
 
 
 def main():
