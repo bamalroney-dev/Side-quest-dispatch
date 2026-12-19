@@ -30,7 +30,7 @@
 
     const [offer] = matches;
     if (!Number.isFinite(Date.parse(offer.deadline)) ||
-        typeof offer.subscriptionRequired !== 'boolean' ||
+        (offer.subscriptionRequired !== null && typeof offer.subscriptionRequired !== 'boolean') ||
         !/^https:\/\/store\.epicgames\.com\/en-US\/p\/[a-z0-9-]+$/.test(offer.claimUrl)) return null;
     return offer;
   }
@@ -62,7 +62,7 @@
       const card = element('article', '');
       card.append(element('p', storeOf(g) + (fresh.has(g.id) ? ' · New since your last visit' : '')),
         element('h2', g.title), element('p', g.description),
-        element('p', verified ? (verified.subscriptionRequired ? 'Subscription required' : 'No subscription required · Epic account required') :
+        element('p', verified && verified.subscriptionRequired !== null ? (verified.subscriptionRequired ? 'Subscription required' : 'No subscription required · Epic account required') :
           storeOf(g) === 'Amazon Gaming' ? 'Prime may be required · See claim terms' : 'Check Epic for claim terms'),
         element('p', verified ? 'Claim by ' + centralTime.format(new Date(verified.deadline)) :
           g.end_date && g.end_date !== 'N/A' ? 'Feed deadline: ' + g.end_date + ' (timezone unspecified; verify at store)' : 'Deadline not supplied — check store'));

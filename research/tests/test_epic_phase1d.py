@@ -47,3 +47,53 @@ class EpicRotation(unittest.TestCase):
                                        fetch_product=lambda url: SimpleNamespace(url=url, body=body))
         self.assertFalse(offers)
         self.assertTrue(issues)
+
+    def replay(self, body):
+        return active_offers(self.payload, self.now,
+                             fetch_product=lambda url: SimpleNamespace(url=url, body=body))
+
+    def test_verified_nested_base_game_without_subscription_assumption(self):
+        offers, issues = self.replay((ROOT / "plateup.html").read_bytes())
+        self.assertEqual(issues, [])
+        self.assertEqual([x["title"] for x in offers], ["PlateUp!"])
+        self.assertEqual(offers[0]["deadline"], "2026-12-19T16:00:00Z")
+        self.assertIsNone(offers[0]["subscriptionRequired"])
+
+    def test_conflicting_evidence_is_held(self):
+        body = (ROOT / "plateup.html").read_bytes()
+        for old, new in [(b'"lowPrice": 0', b'"lowPrice": 1'),
+                         (b'"highPrice": 0', b'"highPrice": 9'),
+                         (b'"offerCount": 1', b'"offerCount": 2'),
+                         (b'"price": 0', b'"price": false'),
+                         (b'USD', b'EUR'), (b'Base Game', b'Add-On'),
+                         (b'Base Game</span>', b'Base Game</span><span>Other</span>'),
+                         (b'19T16:', b'19T17:'), (b'4:00 PM', b'5:00 PM'),
+                         (b'"@type": "Product"', b'"@type":"Product","description":"Requires the base game"')]:
+            with self.subTest(field=old):
+                self.assertIn(old, body)
+                offers, issues = self.replay(body.replace(old, new))
+                self.assertFalse(offers)
+                self.assertTrue(issues)
+
+    def test_nested_identity_and_multiple_children(self):
+        html = (ROOT / "plateup.html").read_text()
+        prefix, data = html.split(">", 1)
+        raw, suffix = data.split("</script>")
+        for key in ("name", "url", "multiple"):
+            product = json.loads(raw)
+            children = product["offers"]["offers"]
+            if key == "multiple":
+                children.append(children[0])
+            else:
+                children[0][key] = "mismatch"
+            offers, issues = self.replay((prefix + ">" + json.dumps(product) + "</script>" + suffix).encode())
+            self.assertFalse(offers)
+            self.assertTrue(issues)
+
+    def test_badge_cannot_override_edition_or_excluded_type(self):
+        item = self.payload["data"]["Catalog"]["searchStore"]["elements"][0]
+        for kind in ("EDITION", "BUNDLE", "DLC", "TRIAL", "DEMO", "ADD_ON", "FREE_WEEKEND"):
+            item["offerType"] = kind
+            offers, issues = self.replay((ROOT / "plateup.html").read_bytes())
+            self.assertFalse(offers)
+            self.assertEqual(bool(issues), kind in ("EDITION", "BUNDLE"))

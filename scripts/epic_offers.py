@@ -42,9 +42,17 @@ class ProductEvidence(HTMLParser):
         self.parts = []
         self.products = []
         self.free_labels = []
+        self.base_labels = set()
+        self.base_pending = 0
+        self.last_tag = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        self.last_tag = tag
+        if tag == "div" and self.base_pending:
+            self.base_pending -= 1
+        else:
+            self.base_pending = 0
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self.parts = []
             self.in_json = True
@@ -53,12 +61,21 @@ class ProductEvidence(HTMLParser):
             match = re.fullmatch(r"Free, was \$([0-9][0-9,]*\.\d{2}), -100%\. Sale ends .+\.", label)
             if match and float(match[1].replace(",", "")) > 0:
                 self.free_labels.append(label)
+                if self.base_pending:
+                    self.base_labels.add(label)
+            self.base_pending = 0
 
     def handle_data(self, data):
         if self.in_json:
             self.parts.append(data)
+        elif data.strip():
+            # Only associate the visible badge with the next adjacent price group.
+            self.base_pending = 3 if self.last_tag == "span" and data.strip() == "Base Game" else 0
 
     def handle_endtag(self, tag):
+        self.last_tag = None
+        if tag not in {"span", "div"}:
+            self.base_pending = 0
         if tag == "script" and self.in_json:
             self.in_json = False
             try:
@@ -69,7 +86,34 @@ class ProductEvidence(HTMLParser):
                 pass
 
 
-def confirm_product(response, slug, title, end, *, edition):
+def product_offer(product):
+    """Select one exact USD offer. Never infer a free game from lowPrice alone."""
+    outer = product.get("offers")
+    if not isinstance(outer, dict):
+        raise ValueError("Missing product offer")
+    if outer.get("@type") == "Offer":
+        offer = outer
+    elif outer.get("@type") == "AggregateOffer":
+        children = outer.get("offers")
+        if (type(outer.get("offerCount")) is not int or outer["offerCount"] != 1
+                or not isinstance(children, list) or len(children) != 1
+                or outer.get("priceCurrency") != "USD"
+                or any(type(outer.get(k)) not in (float, int) or outer[k] != 0
+                       for k in ("lowPrice", "highPrice"))):
+            raise ValueError("Ambiguous aggregate price or count")
+        offer = children[0]
+        if (not isinstance(offer, dict) or offer.get("@type") != "Offer"
+                or not offer.get("name") or not offer.get("url")):
+            raise ValueError("Missing nested offer identity")
+    else:
+        raise ValueError("Unknown product offer format")
+    for field in ("name", "url"):
+        if field in offer and offer[field] != product.get(field):
+            raise ValueError("Product and offer identities disagree")
+    return offer
+
+
+def confirm_product(response, slug, title, end, *, edition, allow_base_badge=False):
     """Require agreement between exact PDP identity, US JSON-LD and promo deadline."""
     parts = urlsplit(response.url)
     if (parts.scheme, parts.hostname, parts.path) not in {
@@ -78,29 +122,34 @@ def confirm_product(response, slug, title, end, *, edition):
     parser = ProductEvidence()
     parser.feed(response.body.decode("utf-8", errors="replace"))
     parser.close()
-    for product in parser.products:
-        offer = product.get("offers") or {}
-        if (product.get("url") != f"https://{EPIC_STORE}/p/{slug}"
-                or str(product.get("name", "")).casefold() != title.casefold()
-                or offer.get("category") != "VideoGame"
-                or offer.get("availability") != "https://schema.org/InStock"
-                or offer.get("priceCurrency") != "USD"
-                or type(offer.get("price")) not in (int, float) or offer["price"] != 0):
+    if len(parser.products) != 1:
+        raise ValueError("Expected one product on the exact store page")
+    product = parser.products[0]
+    offer = product_offer(product)
+    if (product.get("url") != f"https://{EPIC_STORE}/p/{slug}"
+            or str(product.get("name", "")).casefold() != title.casefold()
+            or offer.get("category") != "VideoGame"
+            or offer.get("availability") != "https://schema.org/InStock"
+            or offer.get("priceCurrency") != "USD"
+            or type(offer.get("price")) not in (int, float) or offer["price"] != 0):
+        raise ValueError("Product identity, price or availability mismatch")
+    if re.search(r"requires (?:the )?base game|free weekend|free trial", product.get("description", ""), re.I):
+        raise ValueError("Product requires another game or offers temporary access")
+    needs_badge = edition and not re.search(r"\bincludes (?:the )?base game\b", product.get("description", ""), re.I)
+    if needs_badge and not allow_base_badge:
+        raise ValueError("Missing full-game evidence")
+    # Site JSON-LD may express inclusive end as 1ms later. Keep the API's earlier deadline.
+    if abs(utc_date(offer.get("priceValidUntil")) - end) > timedelta(seconds=1):
+        raise ValueError("Product deadline mismatch")
+    # Require a matching former paid price and deadline in visible accessible price data.
+    for label in parser.free_labels:
+        date = label.split("Sale ends ", 1)[1].rstrip(".")
+        try:
+            displayed = datetime.strptime(date, "%m/%d/%Y at %I:%M %p UTC").replace(tzinfo=end.tzinfo)
+        except ValueError:
             continue
-        if edition and not re.search(r"\bincludes (?:the )?base game\b", product.get("description", ""), re.I):
-            continue
-        # Site JSON-LD may express inclusive end as 1ms later. Keep the API's earlier deadline.
-        if abs(utc_date(offer.get("priceValidUntil")) - end) > timedelta(seconds=1):
-            continue
-        # Require a matching former paid price and deadline in visible accessible price data.
-        for label in parser.free_labels:
-            date = label.split("Sale ends ", 1)[1].rstrip(".")
-            try:
-                displayed = datetime.strptime(date, "%m/%d/%Y at %I:%M %p UTC").replace(tzinfo=end.tzinfo)
-            except ValueError:
-                continue
-            if displayed == end:
-                return
+        if displayed == end and (not needs_badge or label in parser.base_labels):
+            return
     raise ValueError("Exact product page did not corroborate a paid full-game giveaway")
 
 
@@ -124,7 +173,7 @@ def active_offers(payload, now, *, fetch_product=None):
                 raise ValueError("Malformed promotion entry")
             price = (item.get("price") or {}).get("totalPrice") or {}
             kind = item.get("offerType")
-            if kind in {"ADD_ON", "DLC", "DEMO", "CONSUMABLE"}:
+            if kind in {"ADD_ON", "DLC", "DEMO", "CONSUMABLE", "TRIAL", "FREE_WEEKEND"}:
                 continue
             windows = set()
             for group in (item.get("promotions") or {}).get("promotionalOffers") or []:
@@ -159,20 +208,25 @@ def active_offers(payload, now, *, fetch_product=None):
             if not isinstance(title, str) or not title.strip():
                 raise ValueError("Missing promotion title")
             claim = f"https://{EPIC_STORE}/en-US/p/{slug}"
+            categories = {c["path"].split("/")[0] for c in item.get("categories", [])}
+            if categories & {"addons", "dlc", "demos", "trials", "consumables"}:
+                continue
             if needs_product:
                 if product_checks >= MAX_PRODUCT_CHECKS or fetch_product is None:
                     raise ValueError("Active promotion requires exact store-page verification")
                 product_checks += 1
                 try:
                     confirm_product(fetch_product(f"https://{EPIC_STORE}/p/{slug}?lang=en-US"),
-                                    slug, title, end, edition=kind != "BASE_GAME")
+                                    slug, title, end, edition=kind != "BASE_GAME",
+                                    allow_base_badge=(kind == "OTHERS" and vaulted
+                                                      and {"games", "freegames"} <= categories))
                 except Exception as exc:
                     raise ValueError(f"Product verification unavailable: {type(exc).__name__}: {str(exc)[:160]}") from exc
             if claim in seen:
                 raise ValueError("Duplicate active promotion identity")
             seen.add(claim)
             offers.append({"title": title, "claimUrl": claim, "deadline": end.isoformat().replace("+00:00", "Z"),
-                           "subscriptionRequired": False,
+                           "subscriptionRequired": None if needs_product else False,
                            "window": {"starts_at": start.isoformat(), "ends_at": end.isoformat(), "market": "US"},
                            "evidence_url": f"https://{EPIC_STORE}/p/{slug}?lang=en-US" if needs_product else EPIC_URL})
         except (AttributeError, KeyError, TypeError, ValueError) as exc:
