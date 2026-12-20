@@ -1,0 +1,28 @@
+.giveaways { --muted: #b3c4db; }
+.game-controls, .offer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1rem; }
+.giveaways :is(select,button) {
+  background: #243650; color: inherit; border: 1px solid #536781;
+  padding: .55rem .8rem; font: inherit; border-radius: .55rem; cursor: pointer;
+}
+.giveaways button:hover { border-color: #77dcff; }
+.giveaways button:disabled { opacity: .65; cursor: wait; }
+.giveaways :focus-visible { outline: 3px solid #ffd166; outline-offset: 3px; }
+.game-controls { margin: 1.5rem 0; }
+.game-controls input { accent-color: #ffd166; }
+#refresh { margin-left: auto; background: #ffd166; color: #101726; font-weight: 700; }
+#coverage { border-left: 3px solid #77dcff; padding-left: .8rem; }
+#status, .game-notes, #games small, .store-name { color: var(--muted); font-size: .9rem; }
+#games { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,330px),1fr)); gap: 1rem; }
+#games article {
+  display: flex; flex-direction: column; align-items: flex-start; padding: 1.25rem;
+  border: 1px solid #364458; border-radius: .85rem; background: #192438;
+  overflow-wrap: anywhere; min-width: 0;
+}
+#games h2 { border: 0; margin: .35rem 0; font-size: 1.4rem; }
+#games p { margin: .5rem 0; }
+#games strong { font-size: .85rem; }
+#games .verified { color: #8ee6bc; }
+#games .other { color: #ffd166; }
+.offer-actions { margin-top: auto; padding-top: 1.25rem; font-size: .92rem; justify-content: space-between; width: 100%; }
+.game-notes { margin-top: 2rem; }
+@media(max-width: 520px) { #refresh { width: 100%; } }
