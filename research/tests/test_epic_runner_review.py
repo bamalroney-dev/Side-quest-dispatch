@@ -1,8 +1,9 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from research.epic_runner_review import review
+from research.epic_fallback import check
 from research.http import FetchError
 from test_collection import fixture, FixtureClient
 from test_verification import storefront
@@ -44,3 +45,51 @@ class RunnerReviewTests(unittest.TestCase):
             report = self.replay(data)
             self.assertEqual(report["coverage"]["status"], status)
             self.assertEqual(report["rotation_check"], "inconclusive")
+
+class IndependentReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime.fromisoformat("2026-12-18T20:31:10Z")
+        patcher = patch("research.gaming.datetime")
+        self.clock = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.clock.now.return_value = self.now
+        self.report = review(FixtureClient(CATALOG, FetchError("HTTP 403", 1, 403)), 101, lambda: self.now)
+
+    def test_two_fresh_checks_create_review_only(self):
+        for report in (self.report, review(FixtureClient(CATALOG, PRODUCT, CATALOG,
+                              FetchError("HTTP 403", 1, 403)), 101, lambda: self.now)):
+            client = FixtureClient(CATALOG, PRODUCT, CATALOG, PRODUCT)
+            result = check(report, client, lambda: self.now)
+            self.assertEqual(result["status"], "verified_for_review")
+            self.assertEqual(len(client.urls), 4)
+            self.assertIn("Dec 19, 2026 at 10:00 AM CST", result["draft"])
+            self.assertIn("Subscription requirement unconfirmed", result["draft"])
+            self.assertEqual(report["editorial_urls"], [])
+            self.assertEqual(report["rotation_check"], "inconclusive")
+
+    def test_refused_or_changed_evidence_remains_pending(self):
+        changed = CATALOG.replace(b"7b086ec5", b"9b086ec5")
+        for responses in [(changed,), (CATALOG, PRODUCT, changed),
+                          (CATALOG, FetchError("HTTP 403", 1, 403)),
+                          (CATALOG, PRODUCT, CATALOG, PRODUCT.replace(b"PlateUp!", b"Another")),
+                          (CATALOG, PRODUCT, CATALOG, PRODUCT.replace(b"16:00", b"17:00"))]:
+            with self.assertRaises(ValueError):
+                check(self.report, FixtureClient(*responses), lambda: self.now)
+
+    def test_stale_and_future_requests_rejected_before_network(self):
+        for offset in (timedelta(hours=1), timedelta(seconds=-1), timedelta(days=2)):
+            with self.assertRaises(ValueError):
+                check(self.report, FixtureClient(), lambda: self.now + offset)
+
+    def test_report_cannot_supply_a_request_destination(self):
+        self.report["fallback_requests"][0]["offer"]["product_url"] = "https://example.org/p/plateup-a99631"
+        client = FixtureClient(CATALOG)
+        with self.assertRaises(ValueError):
+            check(self.report, client, lambda: self.now)
+        self.assertEqual(len(client.urls), 1)
+
+    def test_no_request_for_other_failures(self):
+        for responses in [(FetchError("HTTP 403", 1, 403),), (CATALOG, FetchError("HTTP 429", 1, 429)),
+                          (CATALOG, PRODUCT.replace(b"PlateUp!", b"Other"))]:
+            report = review(FixtureClient(*responses), 101, lambda: self.now)
+            self.assertFalse(report["fallback_requests"])

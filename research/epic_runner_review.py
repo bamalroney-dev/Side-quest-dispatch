@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 
 from . import epic_editorial as epic, gaming
 from .editorial_handoff import prepare
+from .epic_fallback import identity
 from .http import FetchError, HttpClient
 from .verification import verify
 from scripts.epic_offers import utc_date
@@ -19,6 +20,8 @@ class ReviewClient:
         self.blocked = set()
         self.responses = {}
         self.events = []
+        self.refusals = []
+        self.catalog = None
         self.phase = "collection"
 
     def get(self, url, **kwargs):
@@ -33,10 +36,14 @@ class ReviewClient:
             response = self.client.get(url, **kwargs)
         except FetchError as exc:
             event.update(result="failed", http_status=exc.status)
+            if exc.status == 403 and kind == "product":
+                self.refusals.append((len(self.events) - 1, self.catalog, url))
             if exc.status in (401, 403, 429):
                 self.blocked.add(host)
             raise
         event["result"] = "received"
+        if kind == "catalog":
+            self.catalog = response.body
         if self.phase == "collection":
             self.responses[url] = response
         return response
@@ -72,7 +79,14 @@ def review(client, run_id, clock):
     rotated = any(utc_date(a["offer_window"]["starts_at"]) >= baseline_end
                   and a["canonical_url"] in selected for a in records)
     passed = rotated and info["status"] == "complete" and tracker["status"] == "complete"
-    return {"checked_at": now.isoformat(), "run_id": run_id, "requests": client.events,
+    fallback = []
+    for index, catalog, url in client.refusals:
+        try:
+            offer = identity(catalog, url, now)
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            continue
+        fallback.append({"event": index, "offer": offer})
+    return {"fallback_requests": fallback, "checked_at": now.isoformat(), "run_id": run_id, "requests": client.events,
             "tracker": tracker["status"], "coverage": info, "post_fixture_rotation": rotated,
             "editorial_urls": sorted(selected), "rotation_check": "passed" if passed else "inconclusive"}
 
@@ -87,6 +101,10 @@ def main():
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
         summary.write(f"Epic US rotation check **{report['rotation_check']}**\n\n"
                       + epic.summary(report["coverage"]) + "\n")
+        if report["fallback_requests"]:
+            summary.write("\nIndependent review requested. Download epic-runner-review and run "
+                          "`python -m research.epic_fallback epic-runner-review.json` "
+                          "within one hour and before expiry.\n")
     if report["rotation_check"] != "passed":
         print("::warning::Live rotation unconfirmed. Review endpoint outcomes before rollout.")
 

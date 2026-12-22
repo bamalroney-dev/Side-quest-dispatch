@@ -29,3 +29,27 @@ terms unconfirmed. Deadlines display in America/Chicago alongside the UTC eviden
 Replay with python -m unittest discover -s research/tests -v. The December 18
 fixture exercises both product success and access denial. Live runner access
 and a subsequent rotation still need validation before rollout.
+
+## Phase 1D.7 independent product check
+
+The read-only Phase 1D runner records a fallback request only for an HTTP 403
+on an exact product with a unique active US catalog identity. A catalog refusal,
+rate limit, price conflict or invalid page cannot trigger this path. The runner
+does not retry a refused host. Its result stays inconclusive.
+
+Download the epic-runner-review artifact from the expected branch and commit.
+Extract epic-runner-review.json. From a trusted independent checkout with
+normal public access to Epic, run the following within one hour of the report
+and before the promotion ends.
+
+    python -m pip install -r research/requirements.txt
+    python -m research.epic_fallback epic-runner-review.json
+
+The command uses two fresh official catalog and product reads. It checks the
+offer ID, namespace, type, title, product, market, window and existing full-game
+evidence rules. It never follows a URL supplied by the report. A verified result
+prints JSON containing the source evidence and a single-offer Markdown preview.
+This is a manual review aid. It does not mark the runner successful, write a
+tracker snapshot, create an archive receipt, publish, or update Notion. A
+pending result exits 1 without a draft. Leave it pending if Epic denies access.
+Request another run after expiry or rotation. Never reuse a previous preview.

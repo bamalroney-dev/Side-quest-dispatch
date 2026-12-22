@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/epic-phase-1d-review.yml
       - research/epic_runner_review.py
+      - research/epic_fallback.py
       - research/tests/test_epic_runner_review.py
       - research/epic_editorial.py
       - research/gaming.py
