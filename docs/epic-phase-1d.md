@@ -68,3 +68,21 @@ Pending means no usable evidence. The original rotation result stays unchanged.
 An expired offer must never be used even if its old artifact is still available.
 The offline tests and workflow can succeed with a pending result. No schedule,
 production credentials, website write or archive action is involved.
+
+### External review worker
+
+If both hosted jobs lack product access, a trusted independent machine with
+ordinary Epic access can consume pending work. Use a reviewed checkout and
+GitHub CLI authenticated with Actions read access for this repository. Install
+the research requirements, then start once on that computer.
+
+    python -m research.epic_watch --output-dir "$HOME/.sqd/epic-reviews"
+
+The foreground worker checks every two minutes while running. Use --once for
+a single poll. Stop with Ctrl+C. No scheduler or service gets installed.
+It reads the latest matching run from the last 30 branch runs and accepts only
+completed successful runs with both matching artifacts and a pending hosted
+result. It never checks out or executes downloaded code. Each run and attempt
+gets one local JSON file, reserved before network verification. Keep this
+directory between restarts. An interrupted empty file means no usable evidence.
+The output is private review material only. Check the deadline before use.

@@ -7,6 +7,8 @@ on:
       - research/epic_runner_review.py
       - research/epic_fallback.py
       - research/epic_handoff.py
+      - research/epic_watch.py
+      - research/tests/test_epic_watch.py
       - research/tests/test_epic_runner_review.py
       - research/epic_editorial.py
       - research/gaming.py
