@@ -53,3 +53,18 @@ This is a manual review aid. It does not mark the runner successful, write a
 tracker snapshot, create an archive receipt, publish, or update Notion. A
 pending result exits 1 without a draft. Leave it pending if Epic denies access.
 Request another run after expiry or rotation. Never reuse a previous preview.
+
+## Phase 1D.8 automatic handoff
+
+Relevant pushes on review/phase-1d-epic-verification now start the review.
+A single eligible 403 triggers a separate GitHub-hosted job. It downloads
+the producing job's artifact by ID, checks run, attempt and commit, then runs
+the Phase 1D.7 check once. The two jobs may encounter the same access limits.
+If rerunning, rerun all jobs so that the report belongs to the current attempt.
+
+Read the independent job summary and epic-independent-review-<attempt>
+artifact (one day retention). Only verified_for_review contains a preview.
+Pending means no usable evidence. The original rotation result stays unchanged.
+An expired offer must never be used even if its old artifact is still available.
+The offline tests and workflow can succeed with a pending result. No schedule,
+production credentials, website write or archive action is involved.

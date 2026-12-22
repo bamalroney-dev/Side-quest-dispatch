@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from . import epic_editorial as epic, gaming
 from .editorial_handoff import prepare
 from .epic_fallback import identity
+from .epic_handoff import requested
 from .http import FetchError, HttpClient
 from .verification import verify
 from scripts.epic_offers import utc_date
@@ -95,16 +96,17 @@ def main():
     report = review(HttpClient(max_attempts=1, timeout=10), int(os.environ["GITHUB_RUN_ID"]),
                     lambda: datetime.now(timezone.utc))
     report["commit"] = os.environ["GITHUB_SHA"]
+    report["attempt"] = int(os.environ["GITHUB_RUN_ATTEMPT"])
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+        outputs.write(f"fallback={str(requested(report)).lower()}\n")
     output = json.dumps(report, indent=2)
     Path("epic-runner-review.json").write_text(output + "\n", encoding="utf-8")
     print(output)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
         summary.write(f"Epic US rotation check **{report['rotation_check']}**\n\n"
                       + epic.summary(report["coverage"]) + "\n")
-        if report["fallback_requests"]:
-            summary.write("\nIndependent review requested. Download epic-runner-review and run "
-                          "`python -m research.epic_fallback epic-runner-review.json` "
-                          "within one hour and before expiry.\n")
+        if requested(report):
+            summary.write("\nAn independent check will run after the report uploads.\n")
     if report["rotation_check"] != "passed":
         print("::warning::Live rotation unconfirmed. Review endpoint outcomes before rollout.")
 

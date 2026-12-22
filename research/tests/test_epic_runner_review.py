@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from research.epic_runner_review import review
 from research.epic_fallback import check
+from research.epic_handoff import consume, requested
 from research.http import FetchError
 from test_collection import fixture, FixtureClient
 from test_verification import storefront
@@ -96,3 +97,35 @@ class IndependentReviewTests(unittest.TestCase):
                           (CATALOG, PRODUCT.replace(b"PlateUp!", b"Other"))]:
             report = review(FixtureClient(*responses), 101, lambda: self.now)
             self.assertFalse(report["fallback_requests"])
+
+    def test_automatic_handoff_keeps_original_status(self):
+        self.report.update(attempt=1, commit="abc")
+        client = FixtureClient(CATALOG, PRODUCT, CATALOG, PRODUCT)
+        result = consume(self.report, 101, 1, "abc", client, lambda: self.now)
+        self.assertEqual(result["status"], "verified_for_review")
+        self.assertTrue(result["review_only"])
+        self.assertEqual(result["rotation_check"], "inconclusive")
+        self.assertEqual(len(client.urls), 4)
+
+    def test_automatic_handoff_rejects_wrong_producer_before_network(self):
+        self.report.update(attempt=1, commit="abc")
+        for args in [(102, 1, "abc"), (101, 2, "abc"), (101, 1, "other")]:
+            with self.assertRaises(ValueError):
+                consume(self.report, *args, FixtureClient(), lambda: self.now)
+
+    def test_auto_trigger_only_for_single_product_denial(self):
+        self.assertTrue(requested(self.report))
+        self.assertFalse(requested(dict(self.report, fallback_requests=[])))
+        self.assertFalse(requested(dict(self.report, fallback_requests=self.report["fallback_requests"] * 2)))
+        self.assertFalse(requested(dict(self.report, rotation_check="passed")))
+        self.report["requests"][-1]["endpoint"] = "catalog"
+        self.assertFalse(requested(self.report))
+
+    def test_automatic_handoff_stops_on_refusal_or_expiry(self):
+        self.report.update(attempt=1, commit="abc")
+        for offset in (0, 60):
+            client = FixtureClient(CATALOG, FetchError("HTTP 403", 1, 403))
+            result = consume(self.report, 101, 1, "abc", client, lambda: self.now + timedelta(minutes=offset))
+            self.assertEqual(result["status"], "pending")
+            self.assertIsNone(result["draft"])
+            self.assertEqual(len(client.urls), 0 if offset else 2)
