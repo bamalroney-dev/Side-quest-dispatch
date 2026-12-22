@@ -7,6 +7,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import epic_editorial as epic
 from .editorial_handoff import (
     archive, prepare, receipt_from_markdown, run_number, status_markdown, status_report, title_for,
 )
@@ -96,9 +97,14 @@ def main():
             print("Reliability gate passed (offline preview)")
         report = read_json(args.data_dir / "source-health.json")
         handoff = {"status": "failed"}
+        epic_status = None
         try:
             snapshot = read_json(args.data_dir / "latest.json")
             verification = read_json(args.data_dir / "claim-verification.json")
+            source = next((s for s in report["sources"] if s["source"] == epic.EPIC), None)
+            if source:
+                epic_status = epic.coverage(source, [a for a in snapshot["articles"] if a["source"] == epic.EPIC],
+                                            verification, now)
             if args.operation == "review":
                 run_review(args, snapshot, report, verification, now)
                 return
@@ -120,6 +126,8 @@ def main():
                                        last_success_id=args.last_success_run_id)
                 # Workflow output is readable by repository users. Keep private Notion IDs out of uploads.
                 status.pop("notion_page_id", None)
+                if epic_status:
+                    status["epic_coverage"] = epic_status
                 if manifest:
                     status["reliability_status"] = manifest["status"]
                     status["reliability_warnings"] = manifest.get("warnings", [])

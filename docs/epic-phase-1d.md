@@ -9,3 +9,23 @@ The December 18 product request returned 200 locally. PR 31 still withheld Plate
 Next: handle a single matching nested offer, reject ambiguity and mismatched identity, require independent full-game evidence and keep unresolved candidates pending. Never promote solely on zero price. Check the previous verified timestamp and expiry separately. Validate on the runner and across another rotation before rollout.
 
 Offline: python -m unittest discover -s research/tests -p test_epic_phase1d.py -v
+
+## Phase 1D.5 editorial handoff
+
+Research uses the current US catalog and a second official check. The public
+tracker's saved offers cannot supply editorial evidence. An empty catalog needs
+an explicit total of zero. A failed recheck makes delivery partial while leaving
+unrelated research available. Check the manifest warnings, source-health.json
+and claim-verification.json for the affected stage. The editorial status report
+includes epic_coverage counts and an HTTP 403 flag.
+
+A listing needs matching title, product URL, promotion window, US zero price and
+deadline. The archive receipt omits unresolved offers. Draft generation checks
+again at the later of review time and midnight Central on the edition date.
+Refresh the selection if verification is 30 hours old or the offer has ended.
+The 30-hour limit matches the tracker. Product-only evidence leaves subscription
+terms unconfirmed. Deadlines display in America/Chicago alongside the UTC evidence.
+
+Replay with python -m unittest discover -s research/tests -v. The December 18
+fixture exercises both product success and access denial. Live runner access
+and a subsequent rotation still need validation before rollout.

@@ -10,6 +10,7 @@ from urllib.parse import quote
 from scripts.editorial import timestamp
 
 from .disney_food_blog import SOURCE as DFB
+from . import epic_editorial as epic
 from .http import HttpClient
 from .storage import write_json
 from .verification import briefing_candidates, verify
@@ -127,6 +128,12 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
                           "is not evidence of no announcements or offers.", ""])
         articles = [article for article in candidates[name]
                     if included_urls is None or article["canonical_url"] in included_urls]
+        if name == epic.EPIC:
+            info = epic.coverage(source, candidates[name], verification, now)
+            lines.extend([epic.summary(info), ""])
+            articles = [a for a in articles if epic.eligibility(a, verification, now) == "verified"]
+            if not articles:
+                continue
         if name == DFB:
             lines.extend(dfb_lines(candidates[name], articles, source, previously_seen,
                                    archive=included_urls is not None))
@@ -140,6 +147,8 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
             if label == "Open source" and article["published_at"]:
                 label = f"Open source from {article['published_at'][:10]} UTC"
             lines.append("- " + markdown_link(label, url))
+            if name == epic.EPIC:
+                lines.append("  " + epic.claim_note(finding))
             for line in claim_lines(finding, now):
                 key = (label, line)
                 if key not in reported:
@@ -148,8 +157,6 @@ def draft(snapshot, report, verification=None, *, now=None, included_urls=None):
         if not articles:
             if source["status"] != "ok":
                 lines.append("No candidates in this snapshot; coverage is unconfirmed.")
-            elif name == "Epic Games Store" and source.get("coverage") == "no_active_eligible_offers":
-                lines.append("No active eligible offers found in the official US promotions response.")
             else:
                 lines.append("No new or changed candidates to review." if included_urls is not None
                              else "No candidates in this snapshot.")

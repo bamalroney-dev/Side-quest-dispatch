@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from scripts.editorial import timestamp
 
+from . import epic_editorial as epic
 from .briefing import draft, markdown_link
 from .models import publisher_identity
 from .verification import briefing_candidates
@@ -69,6 +70,8 @@ def prepare(snapshot, report, verification, run_id, prior_receipts, now, *, mani
     for articles in candidates.values():
         for article in articles:
             url = article["canonical_url"]
+            if article["source"] == epic.EPIC and epic.eligibility(article, verification, now) != "verified":
+                continue
             fields = active_values(verification["articles"].get(url, {}), now)
             identity = publisher_identity(url)
             if identity not in covered or any(covered[identity].get(key) != value for key, value in fields.items()):
@@ -168,6 +171,8 @@ def status_markdown(status, notion_url=None):
         lines.append(f"Reliability: **{status['reliability_status']}**.")
         lines.extend("- Warning: " + warning for warning in status.get("reliability_warnings", []))
         lines.append("")
+    if "epic_coverage" in status:
+        lines.append(epic.summary(status["epic_coverage"]))
     for source in status["sources"]:
         flags = [source["status"]]
         if source["stale_collection"]:

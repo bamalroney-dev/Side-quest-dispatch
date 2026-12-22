@@ -11,9 +11,9 @@ from urllib.request import Request, urlopen
 from types import SimpleNamespace
 
 try:
-    from .epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers
+    from .epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers, catalog_entries
 except ImportError:  # direct script invocation
-    from epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers
+    from epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers, catalog_entries
 
 SNAPSHOT = Path("data/epic-free-games.json")
 
@@ -54,41 +54,6 @@ def fetch_catalog():
         if len(body) > 4_000_000:
             raise ValueError("Oversized catalog")
         return json.loads(body)
-
-
-def catalog_entries(payload):
-    """Do not interpret a missing or structurally invalid window as no giveaway."""
-    store = payload["data"]["Catalog"]["searchStore"]
-    entries = store["elements"]
-    if not isinstance(entries, list) or payload.get("errors"):
-        raise ValueError("Invalid catalog")
-    if not entries and "paging" not in store:
-        raise ValueError("Empty catalog lacks a total")
-    if "paging" in store:
-        total = store["paging"]["total"]
-        if type(total) is not int or total != len(entries):
-            raise ValueError("Incomplete catalog")
-    for item in entries:
-        if not isinstance(item["offerType"], str) or not item["offerType"].strip():
-            raise ValueError("Missing type")
-        promotions = item["promotions"]
-        if promotions is None:
-            continue
-        groups = promotions["promotionalOffers"]
-        if not isinstance(groups, list):
-            raise ValueError("Invalid promotions")
-        for group in groups:
-            if not isinstance(group["promotionalOffers"], list):
-                raise ValueError("Invalid windows")
-            for window in group["promotionalOffers"]:
-                start, end = utc_date(window["startDate"]), utc_date(window["endDate"])
-                discount = window["discountSetting"]
-                if (not start or not end or start >= end
-                        or discount["discountType"] != "PERCENTAGE"
-                        or type(discount["discountPercentage"]) is not int
-                        or not 0 <= discount["discountPercentage"] <= 100):
-                    raise ValueError("Invalid promotion")
-    return len(entries)
 
 
 def checkpoint(previous, now):

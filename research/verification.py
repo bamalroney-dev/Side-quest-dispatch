@@ -9,10 +9,9 @@ from urllib.parse import urlsplit
 from jsonschema import ValidationError
 
 from .disney_food_blog import SOURCE as DFB
-from .gaming import EPIC, EPIC_API, EPIC_URL, LUNA, POKEMON, epic_product
+from .gaming import EPIC, EPIC_API, EPIC_URL, LUNA, POKEMON, epic_product, epic_catalog
 from .http import FetchError
 from scripts.epic_offers import active_offers
-import json
 from .models import validate_article
 
 POKEMON_SCHEDULE = "https://press.pokemon.com/en/Items/Schedule/Trading-Card-Game"
@@ -130,7 +129,7 @@ def pokemon_claims(article, rows, evidence_url):
 
 
 def epic_offers(response, now, client):
-    offers, issues = active_offers(json.loads(response.body), now,
+    offers, issues = active_offers(epic_catalog(response.body), now,
                                   fetch_product=lambda url: epic_product(client, url))
     if issues and not offers:
         raise ValueError("No verified offers: " + "; ".join(i["reason"] for i in issues))
@@ -143,8 +142,8 @@ def epic_claims(article, offers, evidence_url):
     if not matches or not window:
         finding = held("No active matching U.S. storefront offer", evidence_url)
         return {"claims": {"current_price": finding, "claim_deadline": finding}}
-    if any(offer["window"] != window for offer in matches):
-        finding = held("Collected window and current U.S. storefront data disagree", evidence_url, "conflict")
+    if len(matches) != 1 or matches[0]["window"] != window or matches[0]["title"] != article["title"]:
+        finding = held("Collected offer and current U.S. storefront data disagree", evidence_url, "conflict")
         return {"claims": {"current_price": finding, "claim_deadline": finding}}
     evidence_url = matches[0]["evidence_url"]
     return {"subject": matches[0]["title"], "claims": {

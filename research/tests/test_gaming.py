@@ -88,7 +88,7 @@ class GamingTests(unittest.TestCase):
 
     def test_epic_distinguishes_empty_offers_from_broken_payload(self):
         records, report = gaming.collect_epic(FixtureClient(
-            b'{"data":{"Catalog":{"searchStore":{"elements":[]}}}}',
+            b'{"data":{"Catalog":{"searchStore":{"elements":[],"paging":{"total":0}}}}}',
         ))
         self.assertEqual((records, report["status"]), ([], "ok"))
         _, report = gaming.collect_epic(FixtureClient(b'{"unexpected": true}'))

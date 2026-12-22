@@ -3,7 +3,7 @@
 import json
 import re
 from calendar import month_name
-from scripts.epic_offers import active_offers, EPIC_URL, EPIC_STORE
+from scripts.epic_offers import active_offers, catalog_entries, EPIC_URL, EPIC_STORE
 from datetime import datetime, timezone
 from functools import partial
 from urllib.parse import urljoin, urlsplit
@@ -106,6 +106,15 @@ def collect_luna(client):
                              "text/html", luna_articles)
 
 
+def epic_catalog(body):
+    payload = json.loads(body)
+    try:
+        catalog_entries(payload)
+    except (KeyError, TypeError, AttributeError, OverflowError, RecursionError) as exc:
+        raise ValueError("Invalid Epic catalog") from exc
+    return payload
+
+
 def epic_articles(response, method, *, now, fetch_product=None):
     offers, issues = active_offers(json.loads(response.body), now, fetch_product=fetch_product)
     records, skipped = [], len(issues)
@@ -127,7 +136,7 @@ def collect_epic(client):
     now = datetime.now(timezone.utc)
     details = []
     def parse(response, method):
-        offers, issues = active_offers(json.loads(response.body), now,
+        offers, issues = active_offers(epic_catalog(response.body), now,
                                        fetch_product=lambda url: epic_product(client, url))
         details.extend(issues)
         return [article(EPIC, {EPIC_STORE: EPIC_STORE}, offer["title"], offer["claimUrl"],
@@ -139,4 +148,5 @@ def collect_epic(client):
                           "partial" if health["status"] == "degraded" else
                           "active_offers" if records else "no_active_eligible_offers")
     health["coverage_issues"] = details
+    health["catalog_validated"] = health["status"] == "ok"
     return records, health

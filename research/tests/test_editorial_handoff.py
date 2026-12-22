@@ -121,22 +121,20 @@ class HandoffTests(unittest.TestCase):
     def test_only_archived_selections_get_into_the_edition(self):
         receipt, _ = self.prepare()
         result = render_edition(self.snapshot, self.health, self.findings, receipt, self.repo_run_id,
-                                [GAME_URL, GAME_URL], "2026-11-28", NOW)
+                                [GAME_URL, GAME_URL], "2026-11-27", NOW)
         self.assertTrue(result[0].startswith("review/research-"))
-        self.assertEqual(result[1], "_posts/2026-11-28-side-quest-dispatch-research.md")
+        self.assertEqual(result[1], "_posts/2026-11-27-side-quest-dispatch-research.md")
         self.assertEqual(result[2].count(GAME_URL), 1)
         self.assertIn(DEADLINE, result[2])
         self.assertNotIn(TCG_URL, result[2])
         self.assertNotIn("$99.99", result[2])
-        expired = render_edition(self.snapshot, self.health, self.findings, receipt, self.repo_run_id,
-                                 [GAME_URL], "2026-12-03", datetime.fromisoformat(DEADLINE))
-        self.assertNotIn(DEADLINE, expired[2])
-        future = render_edition(self.snapshot, self.health, self.findings, receipt, self.repo_run_id,
-                                [GAME_URL], "2026-12-04", NOW)
-        self.assertNotIn(DEADLINE, future[2])
+        for day, when in [("2026-11-28", NOW), ("2026-12-03", datetime.fromisoformat(DEADLINE)), ("2026-12-04", NOW)]:
+            with self.assertRaisesRegex(ValueError, "expired or lacks current verification"):
+                render_edition(self.snapshot, self.health, self.findings, receipt, self.repo_run_id,
+                               [GAME_URL], day, when)
         with self.assertRaisesRegex(ValueError, "archived briefing"):
             render_edition(self.snapshot, self.health, self.findings, receipt, self.repo_run_id,
-                           ["https://example.com/unknown"], "2026-11-28", NOW)
+                           ["https://example.com/unknown"], "2026-11-27", NOW)
 
     def test_command_center_reports_failed_and_stale_sources(self):
         health = copy.deepcopy(self.health)
