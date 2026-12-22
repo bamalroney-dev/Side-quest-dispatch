@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from scripts.epic_offers import EPIC_STORE, EPIC_URL, product_slug, utc_date
 from . import gaming, epic_editorial
-from .briefing import draft
+from .briefing import claim_lines, markdown_link
 from .http import FetchError, HttpClient
 from .verification import verify
 
@@ -91,9 +91,14 @@ def check(report, client, clock):
     if (bound.products != 2 or bound.catalogs != 2 or not started <= now < checked + timedelta(hours=1)
             or epic_editorial.eligibility(records[0], verification, now) != "verified"):
         raise ValueError("Independent recheck failed or evidence expired")
+    finding = verification["articles"][url]
+    preview = ["## Epic Games Store", "", "Independent review of one offer. Catalog coverage remains unconfirmed.",
+               f"Checked at {now.isoformat()} for runner {run_id}.", "",
+               "- " + markdown_link(finding["subject"], url), "  " + epic_editorial.claim_note(finding)]
+    preview.extend("  " + line for line in claim_lines(finding, now))
     return {"status": "verified_for_review", "runner_id": run_id, "checked_at": now.isoformat(),
-            "offer": target, "claim_url": url, "evidence": verification["articles"][url],
-            "draft": draft(snapshot, sources, verification, now=now)}
+            "offer": target, "claim_url": url, "evidence": finding,
+            "draft": "\n".join(preview)}
 
 
 def main():

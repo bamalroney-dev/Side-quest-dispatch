@@ -64,6 +64,9 @@ class IndependentReviewTests(unittest.TestCase):
             self.assertEqual(len(client.urls), 4)
             self.assertIn("Dec 19, 2026 at 10:00 AM CST", result["draft"])
             self.assertIn("Subscription requirement unconfirmed", result["draft"])
+            self.assertIn("one offer", result["draft"])
+            self.assertNotIn("coverage complete", result["draft"])
+            self.assertNotIn("latest.json", result["draft"])
             self.assertEqual(report["editorial_urls"], [])
             self.assertEqual(report["rotation_check"], "inconclusive")
 
