@@ -14,10 +14,6 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "research/tests/fixtures/phase1d/epic-us-dec18.json"
 
 
-def denied(url):
-    raise PermissionError("HTTP 403 secret-detail")
-
-
 def outage():
     raise HTTPError("https://example.org", 500, "internal", {}, None)
 
@@ -38,7 +34,7 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(len(self.good["offers"]), 1)
 
     def check(self, previous=None, now=NOW):
-        return refresh(now, previous, catalog_fetch=lambda: self.data, product_fetch=denied)
+        return refresh(now, previous, catalog_fetch=lambda: self.data)
 
     def test_repeated_outages_do_not_refresh_cache(self):
         old = self.good
@@ -66,12 +62,13 @@ class SnapshotTests(unittest.TestCase):
 
     def test_partial_preserves_checkpoint_and_recovers(self):
         self.items.append(json.loads(FIXTURE.read_text())["data"]["Catalog"]["searchStore"]["elements"][0])
+        self.items[1]["productSlug"] = "[]"
         self.game.update(title="New", productSlug="new")
         partial = self.check(self.good, NOW + timedelta(hours=1))
         self.assertEqual(partial["status"], "partial")
         self.assertEqual(partial["verifiedThisAttempt"][0]["title"], "New")
         self.assertEqual(partial["offers"][0]["title"], "Standard")
-        self.assertEqual(partial["pendingVerification"][0]["reason"], "product_access_denied")
+        self.assertEqual(partial["pendingVerification"][0]["reason"], "ambiguous_offer")
         self.assertNotIn("secret-detail", json.dumps(partial))
         self.items.pop()
         latest = self.check(partial, NOW + timedelta(hours=2))
@@ -108,10 +105,9 @@ class SnapshotTests(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text()), self.good)
             self.assertEqual(list(path.parent.iterdir()), [path])
 
-    def test_denied_product_alone_never_reports_empty(self):
+    def test_new_vault_offer_replaces_old_snapshot(self):
         data = json.loads(FIXTURE.read_text())
-        result = refresh(NOW, self.good, catalog_fetch=lambda: data, product_fetch=denied)
-        self.assertEqual(result["status"], "partial")
-        self.assertEqual(result["diagnostics"]["verified"], 0)
-        self.assertEqual(result["diagnostics"]["cached"], 1)
-        self.assertEqual(result["pendingVerification"][0]["title"], "PlateUp!")
+        result = refresh(NOW, self.good, catalog_fetch=lambda: data)
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual([o["title"] for o in result["offers"]], ["PlateUp!"])
+        self.assertIsNone(result["offers"][0]["subscriptionRequired"])

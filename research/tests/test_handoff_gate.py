@@ -10,7 +10,6 @@ from research.handoff_gate import check_package, producer_requires_manifest
 from research.manifest import build
 from research.delivery import build_index
 from research.gaming import EPIC
-from research.http import FetchError
 from research.verification import verify
 from test_verification import candidate, FixtureClient, GAME_URL
 from research.storage import record_run
@@ -45,7 +44,7 @@ class HandoffGateTests(unittest.TestCase):
         record_run(self.directory, NOW.isoformat(), batches)
         snapshot = self.fixture.read("latest.json")
         health = self.fixture.read("source-health.json")
-        verification = verify(snapshot, health, FixtureClient(FetchError("HTTP 403", 1, 403)), NOW)
+        verification = verify(snapshot, health, FixtureClient(), NOW)
         self.fixture.put("claim-verification.json", verification)
         (self.directory / "briefing-draft.md").write_text(draft(snapshot, health, verification, now=NOW), encoding="utf-8")
         self.fixture.put("history-report.json", {"schema_version": 1, "status": "restored",
@@ -61,12 +60,12 @@ class HandoffGateTests(unittest.TestCase):
         with patch.dict(os.environ, {"GITHUB_RUN_ID": "123", "GITHUB_SHA": "abc", "GITHUB_REF": "refs/heads/main"}):
             self.fixture.put("run-manifest.json", build(self.directory, STAGES, NOW))
 
-    def test_failed_epic_recheck_reaches_delivery_index(self):
+    def test_missing_epic_catalog_evidence_reaches_delivery_index(self):
         self.create_package(epic=True)
         index = build_index(self.directory, "owner/repo", 123, "abc", "refs/heads/main", 500, "primary", now=NOW)
         self.assertTrue(index["handoff_ready"])
         self.assertEqual(index["status"], "partial")
-        self.assertIn("HTTP 403", index["warnings"][0])
+        self.assertIn("1 pending", index["warnings"][0])
         body = (self.directory / "briefing-draft.md").read_text()
         self.assertNotIn(GAME_URL, body)
         self.assertIn("disneyfoodblog.com/fixture", body)

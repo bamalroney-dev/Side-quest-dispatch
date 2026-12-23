@@ -23,7 +23,7 @@ def eligibility(article, verification, now):
             return "expired"
         if start > now or window["market"] != "US":
             return "pending"
-        checked = timestamp(verification["checked_at"])
+        checked = timestamp(verification["collected_at"])
         if not timedelta(0) <= now - checked < timedelta(hours=30):
             return "stale"
         if price["status"] != "verified" or deadline["status"] != "verified":
@@ -36,7 +36,7 @@ def eligibility(article, verification, now):
         match = re.fullmatch(r"https://store\.epicgames\.com/en-US/p/([a-z0-9-]+)", url)
         if not match or finding.get("subject") != article["title"] or price["evidence_url"] != deadline["evidence_url"]:
             return "pending"
-        if price["evidence_url"] not in (EPIC_URL, f"https://store.epicgames.com/p/{match[1]}?lang=en-US"):
+        if price["evidence_url"] != EPIC_URL:
             return "pending"
     except (KeyError, TypeError, AttributeError, ValueError):
         return "pending"
@@ -86,6 +86,4 @@ def summary(info):
 
 def claim_note(finding):
     deadline = timestamp(finding["claims"]["claim_deadline"]["value"]).astimezone(CENTRAL)
-    terms = ("No subscription required." if finding["claims"]["current_price"]["evidence_url"] == EPIC_URL
-             else "Subscription requirement unconfirmed. Check Epic before claiming.")
-    return f"Claim by {deadline:%b %d, %Y at %I:%M %p %Z}. {terms}"
+    return f"Claim by {deadline:%b %d, %Y at %I:%M %p %Z}. Subscription requirement unconfirmed. Check Epic for terms."

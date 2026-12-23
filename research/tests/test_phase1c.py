@@ -18,7 +18,6 @@ from scripts.sync_epic_free_games import current_offers
 
 F = Path(__file__).with_name("fixtures") / "phase1c"
 NOW = datetime(2026, 12, 15, 18, tzinfo=timezone.utc)
-PDP = "https://store.epicgames.com/p/skull-and-bones--deluxe-edition?lang=en-US"
 LEGACY = "https://press.pokemon.com/en/releases/MEDIA-ALERT-Z-Mega-Evolution-Pokemon-to-Debut-in-New-Pokemon-Trading-C"
 NEW = LEGACY.replace("press.pokemon.com/en/releases/", "pokemon.gamespress.com/")
 
@@ -71,37 +70,21 @@ class Phase1CTests(unittest.TestCase):
     def test_schedule_does_not_reintroduce_years_of_history(self):
         self.assertEqual(len(schedule_candidates(gaming.SCHEDULE_URL, read("pokemon-schedule.html").decode(), NOW.date())), 1)
 
-    def test_vault_offer_requires_exact_full_game_store_evidence(self):
+    def test_vault_offer_uses_catalog_only(self):
         payload = json.loads(read("epic-vault-dec15.json"))
-        response = Response(read("epic-product-dec15.html"), PDP, 1)
-        calls = []
-        def product(url):
-            calls.append(url)
-            return response
-        offers, issues = active_offers(payload, NOW, fetch_product=product)
-        self.assertEqual(calls, [PDP])  # upcoming teaser not fetched or published
+        offers, issues = active_offers(payload, NOW)
         self.assertEqual(issues, [])
         self.assertEqual(offers[0]["deadline"], "2026-12-17T16:00:00Z")
-        self.assertFalse(offers[0]["subscriptionRequired"])
-        self.assertEqual(current_offers(payload, NOW, product_fetch=product)[0]["claimUrl"], offers[0]["claimUrl"])
-        for wrong in (response.body.replace(b"includes the base game", b"requires the base game"),
-                      response.body.replace(b'"price":0', b'"price":9'),
-                      response.body.replace(b"2026-12-17T16:00", b"2026-12-18T16:00")):
-            offers, issues = active_offers(payload, NOW, fetch_product=lambda _: Response(wrong, PDP, 1))
-            self.assertEqual(offers, [])
-            self.assertTrue(issues)
-            with self.assertRaisesRegex(ValueError, "snapshot unchanged"):
-                current_offers(payload, NOW, product_fetch=lambda _: Response(wrong, PDP, 1))
+        self.assertIsNone(offers[0]["subscriptionRequired"])
+        self.assertEqual(current_offers(payload, NOW)[0]["claimUrl"], offers[0]["claimUrl"])
 
-    def test_epic_unknown_zero_is_a_failure_not_empty_success(self):
-        client = Client([read("epic-vault-dec15.json"), FetchError("HTTP 503", 1, 503)])
-        with patch("research.gaming.datetime", wraps=datetime) as dt:
-            dt.now.return_value = NOW
-            records, health = gaming.collect_epic(client)
+    def test_epic_unavailable_is_not_empty_success(self):
+        client = Client([FetchError("HTTP 503", 1, 503)])
+        records, health = gaming.collect_epic(client)
+        self.assertEqual(client.urls, [gaming.EPIC_URL])
         self.assertEqual(records, [])
         self.assertEqual(health["status"], "failed")
         self.assertEqual(health["coverage"], "unknown")
-        self.assertIn("HTTP 503", health["coverage_issues"][0]["reason"])
 
     def test_source_recovery_only_retries_unhealthy_incident_sources(self):
         calls = []

@@ -126,13 +126,13 @@
     const card = element('article', '');
     const isNew = previous.size && !previous.has(id) && !previous.has(row.feedId);
     card.append(element('div', store + (isNew ? ' · New' : ''), 'store-name'),
-      element('h2', title), element('strong', kind, kind === 'Verified' ? 'verified' : 'other'));
+      element('h2', title), element('strong', kind === 'Verified' ? 'Listed by Epic' : kind, kind === 'Verified' ? 'verified' : 'other'));
     let href, action;
     if (offer) {
       card.append(element('p', 'Claim by ' + centralTime.format(new Date(offer.deadline))),
         element('p', offer.subscriptionRequired === null ? 'Check Epic for claim terms' :
           offer.subscriptionRequired ? 'Subscription required' : 'No subscription required · Epic account required'),
-        element('small', 'Verified on Epic · ' + centralTime.format(new Date(row.date))));
+        element('small', 'Epic promotions feed checked · ' + centralTime.format(new Date(row.date))));
       href = offer.claimUrl;
       action = kind === 'Cached' ? 'Check availability on Epic' : 'Claim on Epic';
     } else if (g) {

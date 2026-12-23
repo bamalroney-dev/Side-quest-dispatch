@@ -8,7 +8,6 @@ from urllib.error import HTTPError
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
-from types import SimpleNamespace
 
 try:
     from .epic_offers import EPIC_URL as EPIC_PROMOTIONS, active_offers, catalog_entries
@@ -25,16 +24,8 @@ def utc_date(value):
         return None
 
 
-def fetch_product(url):
-    with urlopen(Request(url, headers={"Accept": "text/html", "User-Agent": "SideQuestDispatch/1.0"}), timeout=20) as response:
-        body = response.read(4_000_001)
-        if len(body) > 4_000_000:
-            raise ValueError("Product response exceeds byte limit")
-        return SimpleNamespace(body=body, url=response.geturl())
-
-
-def current_offers(payload, now, *, product_fetch=fetch_product):
-    offers, issues = active_offers(payload, now, fetch_product=product_fetch)
+def current_offers(payload, now):
+    offers, issues = active_offers(payload, now)
     if issues:
         # Never replace a valid saved offer list with an uncertain empty/partial result.
         raise ValueError("Epic coverage degraded; snapshot unchanged: " + json.dumps(issues))
@@ -85,25 +76,17 @@ def checkpoint(previous, now):
 
 
 def pending(issue):
-    # Never publish arbitrary exception text, request headers, or URLs.
-    reason = issue["reason"]
-    if "403" in reason:
-        code = "product_access_denied"
-    elif "Product verification" in reason:
-        code = "product_unverified"
-    else:
-        code = "ambiguous_offer"
-    return {"title": issue["title"], "reason": code}
+    return {"title": issue["title"], "reason": "ambiguous_offer"}
 
 
-def refresh(now, previous=None, *, catalog_fetch=fetch_catalog, product_fetch=fetch_product):
+def refresh(now, previous=None, *, catalog_fetch=fetch_catalog):
     saved = checkpoint(previous, now)
     stamp = now.isoformat().replace("+00:00", "Z")
     count, verified, unresolved, error = None, [], [], None
     try:
         payload = catalog_fetch()
         count = catalog_entries(payload)
-        offers, issues = active_offers(payload, now, fetch_product=product_fetch)
+        offers, issues = active_offers(payload, now)
         verified = public_offers(offers)
         unresolved = [pending(issue) for issue in issues]
     except HTTPError as exc:

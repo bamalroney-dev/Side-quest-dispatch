@@ -2,9 +2,9 @@ import json
 import unittest
 from datetime import datetime, timezone
 
+from scripts.epic_offers import active_offers
 from research import gaming
 from research.briefing import draft
-from research.http import FetchError
 from research.verification import POKEMON_SCHEDULE, verify
 
 from test_collection import FixtureClient
@@ -51,6 +51,7 @@ def inputs(tcg_date="February 6, 2027"):
         {"source": source, "status": "ok", "new": 1, "previously_seen": 0}
         for source in (gaming.POKEMON, gaming.EPIC, gaming.LUNA)
     ]}
+    report["sources"][1]["catalog_offers"] = active_offers(json.loads(storefront()), NOW)[0]
     return snapshot, report
 
 
@@ -59,9 +60,9 @@ class VerificationTests(unittest.TestCase):
         snapshot, report = inputs()
         press_url = "https://press.pokemon.com/en/releases/fixture-expansion"
         snapshot["articles"].append({**snapshot["articles"][0], "canonical_url": press_url})
-        client = FixtureClient(SCHEDULE, storefront())
+        client = FixtureClient(SCHEDULE)
         findings = verify(snapshot, report, client, NOW)
-        self.assertEqual(client.urls, [POKEMON_SCHEDULE, gaming.EPIC_URL])
+        self.assertEqual(client.urls, [POKEMON_SCHEDULE])
         self.assertEqual(findings["articles"][TCG_URL]["claims"]["release_date"]["value"], "2027-02-06")
         self.assertEqual(findings["articles"][TCG_URL]["claims"]["msrp"]["status"], "unverified")
         self.assertEqual(findings["articles"][LUNA_URL]["claims"]["claim_deadline"]["status"], "unverified")
@@ -76,7 +77,8 @@ class VerificationTests(unittest.TestCase):
 
     def test_conflicting_source_data_and_raw_headlines_are_held(self):
         snapshot, report = inputs("February 7, 2027")
-        findings = verify(snapshot, report, FixtureClient(SCHEDULE, storefront("2026-12-04T16:00:00Z")), NOW)
+        snapshot["articles"][1]["offer_window"]["ends_at"] = "2026-12-04T16:00:00+00:00"
+        findings = verify(snapshot, report, FixtureClient(SCHEDULE), NOW)
         self.assertEqual(findings["articles"][TCG_URL]["claims"]["release_date"]["status"], "conflict")
         self.assertEqual(findings["articles"][GAME_URL]["claims"]["current_price"]["status"], "conflict")
         rendered = draft(snapshot, report, findings, now=NOW)
@@ -87,8 +89,9 @@ class VerificationTests(unittest.TestCase):
 
     def test_unavailable_source_does_not_block_other_source_or_publish_raw_window(self):
         snapshot, report = inputs()
-        findings = verify(snapshot, report, FixtureClient(SCHEDULE, FetchError("HTTP 403", 1, 403)), NOW)
-        self.assertEqual(findings["articles"][GAME_URL]["claims"]["claim_deadline"]["status"], "unavailable")
+        report["sources"][1].pop("catalog_offers")
+        findings = verify(snapshot, report, FixtureClient(SCHEDULE), NOW)
+        self.assertEqual(findings["articles"][GAME_URL]["claims"]["claim_deadline"]["status"], "unverified")
         rendered = draft(snapshot, report, findings, now=NOW)
         self.assertIn("2027-02-06", rendered)
         self.assertNotIn(DEADLINE, rendered)
@@ -96,7 +99,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_expired_deadline_and_mismatched_run_are_rejected_for_display(self):
         snapshot, report = inputs()
-        findings = verify(snapshot, report, FixtureClient(SCHEDULE, storefront()), NOW)
+        findings = verify(snapshot, report, FixtureClient(SCHEDULE), NOW)
         expired = datetime.fromisoformat(DEADLINE)
         rendered = draft(snapshot, report, findings, now=expired)
         self.assertNotIn("USD 0.00", rendered)
@@ -110,8 +113,8 @@ class VerificationTests(unittest.TestCase):
             <tr><td class="td-prod">Pokemon TCG: Mega Evolution Fixture Expansion</td>
             <td class="td-date">March 1, 2027</td></tr></table>""")
         for table in (SCHEDULE.replace(b"February 6, 2027", b"2027"), ambiguous):
-            findings = verify(snapshot, report, FixtureClient(table, storefront()), NOW)
+            findings = verify(snapshot, report, FixtureClient(table), NOW)
             self.assertEqual(findings["articles"][TCG_URL]["claims"]["release_date"]["status"], "unverified")
         snapshot["articles"][0]["title"] = "Pokémon TCG: Mega Evolution — Unlisted Expansion"
-        findings = verify(snapshot, report, FixtureClient(SCHEDULE, storefront()), NOW)
+        findings = verify(snapshot, report, FixtureClient(SCHEDULE), NOW)
         self.assertEqual(findings["articles"][TCG_URL]["claims"]["release_date"]["status"], "unverified")

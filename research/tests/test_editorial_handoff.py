@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 from research.editorial_cli import check_provenance
 from research.editorial_handoff import archive, prepare, receipt_from_markdown, status_report, title_for
 from research.review_pr import open_draft, render_edition
-from test_verification import DEADLINE, GAME_URL, NOW, SCHEDULE, TCG_URL, FixtureClient, inputs, storefront
+from test_verification import DEADLINE, GAME_URL, NOW, SCHEDULE, TCG_URL, FixtureClient, inputs
 from research.verification import verify
 
 
@@ -65,7 +65,7 @@ class MemoryArchive:
 class HandoffTests(unittest.TestCase):
     def setUp(self):
         self.snapshot, self.health = inputs()
-        self.findings = verify(self.snapshot, self.health, FixtureClient(SCHEDULE, storefront()), NOW)
+        self.findings = verify(self.snapshot, self.health, FixtureClient(SCHEDULE), NOW)
         self.repo_run_id = 46142444937
 
     def prepare(self, previous=()):

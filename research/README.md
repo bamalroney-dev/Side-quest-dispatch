@@ -41,7 +41,7 @@ python -m research.briefing --verify --output research-data/briefing-draft.md
 
 The draft identifies failed sources and refuses to use a prior snapshot after a failed collection. It links to candidate sources and includes only structured claims that passed verification. The original headlines and summaries remain in `latest.json`. Omitting `--verify` generates a link-only draft without fetching evidence.
 
-Pokémon release dates require a unique product match and an exact date in the official press schedule. Pokémon MSRP still requires separate official product evidence. Epic's price and deadline require a fresh U.S. catalog response that matches the collected product and promotion window. The briefing omits expired offers. Amazon Luna's announcement can help identify games for review. Account-specific claims, eligibility, and deadlines require a separate check.
+Pokémon release dates require a unique product match and an exact date in the official press schedule. Pokémon MSRP still requires separate official product evidence. Epic's price and deadline come from the same run's US catalog response. The briefing omits expired offers. Amazon Luna's announcement can help identify games for review. Account-specific claims, eligibility, and deadlines require a separate check.
 
 ## Run on GitHub Actions
 
@@ -134,21 +134,9 @@ publisher schedule is a bounded fallback when either fails.
   source degraded if a primary fails. A 200 access challenge or redirect
   interstitial is not a healthy empty result. No attempt is made to bypass an
   access challenge. No inferred MSRP or release date is published.
-* Epic: the official US promotions feed on Dec 15 contained a future mystery
-  teaser and Skull and Bones Deluxe Edition (type `OTHERS`, code-redemption
-  placeholder, original/discount prices both 0). A strict BASE_GAME filter lost
-  the active offer. The official [product page](https://store.epicgames.com/p/skull-and-bones--deluxe-edition?lang=en-US)
-  identifies a full-game edition, USD 0 with a former USD 39.99 price, and a sale
-  end of Dec 17 at 16:00 UTC (10:00 AM Central). The shared parser verifies
-  an active promotion's exact slug, title, product URL, USD price, full-game
-  evidence, and deadline on the public product page before accepting a vault
-  or edition. The 1ms inclusive PDP deadline discrepancy uses the earlier
-  promotion deadline. Upcoming teasers, add-ons, expired offers, and permanent
-  free base games are not claimable giveaways. Unverified active shapes are
-  coverage issues, not a successful zero; the tracker refuses to overwrite its
-  previous snapshot on incomplete results. The standard paid BASE_GAME path
-  remains supported. The collector and claim verification both use the shared
-  parser, and review claims cite the product page when necessary.
+* Epic uses the [US promotions feed](../docs/epic-phase-1d.md) for standard
+  and vault giveaways. The December 15 and 18 fixtures exercise active offers
+  alongside future mystery listings. No product-page requests are required.
 * Recovery: after every source has its initial isolated attempt, only degraded
   or failed Pokémon and Epic workers receive one bounded retry (45s and 60s
   maximum, constrained by remaining per-source and total budgets). The better
@@ -174,37 +162,8 @@ the observed endpoint and payload shapes, not complete scraped pages. Run
 `python -m unittest discover -s tests -v` and
 `python -m unittest discover -s research/tests -v` before considering approval.
 
-### Epic endpoint diagnostic (review branch only)
+### Epic catalog review
 
-The diagnostic is a separate, read-only experiment to investigate HTTP 403
-from GitHub-hosted runners. It never changes the collector, tracker, history,
-briefing index, archive, or public site. The review workflow runs on pushes
-to `review/phase-1c-source-reliability` that change diagnostic files or its
-shared parser/HTTP helpers, with a 120-second execution limit and contents:read.
-It uploads `epic-endpoint-diagnostic-review/report.json` as a distinct
-14-day review artifact. There is no production schedule.
-
-From the repository root, an independent local run is:
-
-```sh
-python -m research.epic_diagnostics --output /tmp/epic-diagnostic-review/report.json
-```
-
-It makes ordinary HTTPS GETs to the existing US promotions feed, the official
-free-games page and up to four exact current offer pages; product identities
-come from the live feed, not a fixed test title. It records HTTP status,
-public final host/path, redirect status, content type, byte count and timing,
-then checks the existing exact product verifier. A reachable landing page,
-matching link or embedded mention is only discovery, not full offer evidence.
-Refused product requests are not retried or worked around; rate-limited store
-requests stop further product checks. No credentials, cookies, full HTML,
-private query values or exception internals are included in the artifact.
-The workflow succeeding means the report was generated, not that the offer
-was verified. Inspect `outcome`, `unresolved_offers` and the individual
-endpoint results.
-
-Do not adopt another evidence provider until it proves the exact offer/edition,
-US zero price and active deadline, with evidence that it includes a paid full
-game. Epic's documented in-game e-commerce SDK is not assumed to provide a
-public all-store catalog. A failed diagnostic remains review evidence; it
-cannot mark an offer verified or clear the tracker.
+The [Phase 1D workflow](../.github/workflows/epic-phase-1d-review.yml) compares
+tracker and editorial selections using a single response. See the
+[eligibility rules and report fields](../docs/epic-phase-1d.md).

@@ -115,8 +115,8 @@ def epic_catalog(body):
     return payload
 
 
-def epic_articles(response, method, *, now, fetch_product=None):
-    offers, issues = active_offers(json.loads(response.body), now, fetch_product=fetch_product)
+def epic_articles(response, method, *, now):
+    offers, issues = active_offers(epic_catalog(response.body), now)
     records, skipped = [], len(issues)
     for offer in offers:
         try:
@@ -128,16 +128,12 @@ def epic_articles(response, method, *, now, fetch_product=None):
     return records, skipped
 
 
-def epic_product(client, url):
-    return client.get(url, source=EPIC, hosts={EPIC_STORE}, accept="text/html")
-
-
 def collect_epic(client):
     now = datetime.now(timezone.utc)
-    details = []
+    details, evidence = [], []
     def parse(response, method):
-        offers, issues = active_offers(epic_catalog(response.body), now,
-                                       fetch_product=lambda url: epic_product(client, url))
+        offers, issues = active_offers(epic_catalog(response.body), now)
+        evidence.extend(offers)
         details.extend(issues)
         return [article(EPIC, {EPIC_STORE: EPIC_STORE}, offer["title"], offer["claimUrl"],
                         method, review_status="needs_verification", offer_window=offer["window"])
@@ -148,5 +144,6 @@ def collect_epic(client):
                           "partial" if health["status"] == "degraded" else
                           "active_offers" if records else "no_active_eligible_offers")
     health["coverage_issues"] = details
+    health["catalog_offers"] = evidence
     health["catalog_validated"] = health["status"] == "ok"
     return records, health
