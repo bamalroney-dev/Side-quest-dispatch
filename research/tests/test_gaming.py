@@ -14,8 +14,8 @@ from test_collection import FixtureClient, NOW, fixture
 
 POKEMON_HTML = b"""
 <a href="/en/Items/Schedule/Pokemon-Trading-Card-Game">Pokemon Trading Card Game</a>
-<a href="/en/releases/flowing-fists">Pokemon TCG: Flowing Fists</a>
-<a href="/en/releases/flowing-fists">English</a>
+<div class="headline"><a href="/flowing-fists">Pokemon TCG: Flowing Fists</a></div>
+<a href="/en-GB/flowing-fists">English</a>
 """
 LUNA_HTML = b"""
 <a href="/en-us/news/articles/luna-october-2026">Luna October Content Update</a>
@@ -32,7 +32,7 @@ OSRS_XML = b"""
 
 class GamingTests(unittest.TestCase):
     def test_pokemon_reuses_discovery_and_keeps_review_status_when_one_page_fails(self):
-        records, report = gaming.collect_pokemon(FixtureClient(FetchError("HTTP 503", 3, 503), POKEMON_HTML))
+        records, report = gaming.collect_pokemon(FixtureClient(FetchError("HTTP 503", 3, 503), POKEMON_HTML, b"<html/>"))
         self.assertEqual(report["status"], "degraded")
         self.assertEqual(report["checks"][0]["http_status"], 503)
         self.assertEqual([record["title"] for record in records], ["Pokemon TCG: Flowing Fists"])
@@ -88,7 +88,7 @@ class GamingTests(unittest.TestCase):
 
     def test_epic_distinguishes_empty_offers_from_broken_payload(self):
         records, report = gaming.collect_epic(FixtureClient(
-            b'{"data":{"Catalog":{"searchStore":{"elements":[]}}}}',
+            b'{"data":{"Catalog":{"searchStore":{"elements":[],"paging":{"total":0}}}}}',
         ))
         self.assertEqual((records, report["status"]), ([], "ok"))
         _, report = gaming.collect_epic(FixtureClient(b'{"unexpected": true}'))
@@ -98,10 +98,10 @@ class GamingTests(unittest.TestCase):
         disney = disney_food_blog.collect(
             FixtureClient(FetchError("503", 1, 503), fixture("original.xml")),
         )
-        pokemon = gaming.collect_pokemon(FixtureClient(FetchError("503", 1, 503), POKEMON_HTML))
+        pokemon = gaming.collect_pokemon(FixtureClient(FetchError("503", 1, 503), POKEMON_HTML, b"<html/>"))
         duplicate = {**disney[0][0], "source": gaming.POKEMON}
         pokemon = ([*pokemon[0], duplicate], pokemon[1])
-        pokemon_down = gaming.collect_pokemon(FixtureClient(b"<html/>", b"<html/>"))
+        pokemon_down = gaming.collect_pokemon(FixtureClient(b"<html/>", b"<html/>", b"<html/>"))
         later = "2026-11-26T16:00:00+00:00"
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)

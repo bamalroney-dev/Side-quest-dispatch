@@ -6,6 +6,7 @@ from datetime import date, datetime, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from . import epic_editorial as epic
 from .briefing import claim_lines, markdown_link
 from .editorial_handoff import active_values, run_link, run_number
 from .verification import briefing_candidates
@@ -37,11 +38,15 @@ def render_edition(snapshot, report, verification, receipt, run_id, selection, e
     for url in selection:
         article = articles[url]
         finding = verification["articles"].get(url, {})
+        if article["source"] == epic.EPIC and epic.eligibility(article, verification, as_of) != "verified":
+            raise ValueError("Epic offer is expired or lacks current verification. Refresh the selection.")
         fields = active_values(finding, as_of)
         if any(receipt["included"][url].get(key) != value for key, value in fields.items()):
             raise ValueError("Selected claims changed since archiving. Prepare a new reviewed briefing.")
         lines.append("## " + article["source"])
         lines.extend(["", markdown_link(finding.get("subject") or "Source article", url), ""])
+        if article["source"] == epic.EPIC:
+            lines.extend([epic.claim_note(finding), ""])
         for line in claim_lines(finding, as_of):
             lines.extend([line, ""])
     return (

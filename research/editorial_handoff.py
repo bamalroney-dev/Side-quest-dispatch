@@ -6,7 +6,9 @@ from datetime import timedelta
 
 from scripts.editorial import timestamp
 
+from . import epic_editorial as epic
 from .briefing import draft, markdown_link
+from .models import publisher_identity
 from .verification import briefing_candidates
 
 REPO_URL = "https://github.com/bamalroney-dev/Side-quest-dispatch"
@@ -62,14 +64,17 @@ def prepare(snapshot, report, verification, run_id, prior_receipts, now, *, mani
         if receipt["github_run_id"] >= run_id:
             raise ValueError("A review for this run or a newer run is already archived")
         for url, fields in receipt["included"].items():
-            covered.setdefault(url, {}).update(fields)
+            covered.setdefault(publisher_identity(url), {}).update(fields)
 
     included = {}
     for articles in candidates.values():
         for article in articles:
             url = article["canonical_url"]
+            if article["source"] == epic.EPIC and epic.eligibility(article, verification, now) != "verified":
+                continue
             fields = active_values(verification["articles"].get(url, {}), now)
-            if url not in covered or any(covered[url].get(key) != value for key, value in fields.items()):
+            identity = publisher_identity(url)
+            if identity not in covered or any(covered[identity].get(key) != value for key, value in fields.items()):
                 included[url] = fields
     receipt = {
         "schema_version": 1, "github_run_id": run_id, "snapshot_run_id": snapshot["run_id"],
@@ -166,6 +171,8 @@ def status_markdown(status, notion_url=None):
         lines.append(f"Reliability: **{status['reliability_status']}**.")
         lines.extend("- Warning: " + warning for warning in status.get("reliability_warnings", []))
         lines.append("")
+    if "epic_coverage" in status:
+        lines.append(epic.summary(status["epic_coverage"]))
     for source in status["sources"]:
         flags = [source["status"]]
         if source["stale_collection"]:

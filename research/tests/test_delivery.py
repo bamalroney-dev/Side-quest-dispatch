@@ -80,6 +80,17 @@ class DeliveryTests(unittest.TestCase):
         write_json(self.directory / "briefing-input-index.json", index)
         self.assertFalse(recovery_index(self.directory, REPO, 123, "abc"))
 
+    def test_phase1c_review_workflow_uses_supported_nonproduction_artifact(self):
+        import re
+        workflow = Path(".github/workflows/phase-1c-review.yml").read_text()
+        name = re.search(r"--artifact-name ([a-z0-9-]+)", workflow)[1]
+        self.assertIn(f"name: {name}", workflow)
+        self.assertNotEqual(name, "research-data")
+        review = build_index(self.directory, REPO, 123, "abc", "refs/heads/main", 500,
+                             "review", now=NOW, artifact_name=name)
+        self.assertEqual(review["artifact"]["name"], "research-data-review")
+        self.assertEqual(review["delivery_mode"], "review")
+
     def test_index_cannot_be_generated_for_corrupt_package(self):
         (self.directory / "briefing-draft.md").write_text("changed")
         with self.assertRaises(ValueError):

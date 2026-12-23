@@ -8,6 +8,10 @@ from datetime import timedelta
 
 from research.handoff_gate import check_package, producer_requires_manifest
 from research.manifest import build
+from research.delivery import build_index
+from research.gaming import EPIC
+from research.verification import verify
+from test_verification import candidate, FixtureClient, GAME_URL
 from research.storage import record_run
 from research.contract import SOURCE_NAMES
 from research.briefing import draft
@@ -21,17 +25,26 @@ class HandoffGateTests(unittest.TestCase):
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
         self.directory = self.fixture.directory
+        self.create_package()
+
+    def create_package(self, *, epic=False):
         article = {"source": DFB, "title": "Fixture", "summary": "Test",
                    "canonical_url": "https://www.disneyfoodblog.com/fixture", "published_at": None,
                    "collection_method": "feedburner"}
         batches = [([article] if source == DFB else [], {"source": source, "status": "ok",
                     "method": None, "checks": [], "attempted": True, "duration_seconds": 0.1})
                    for source in sorted(SOURCE_NAMES)]
+        if epic:
+            for records, source in batches:
+                if source["source"] == EPIC:
+                    source.update(catalog_validated=True, coverage="active_offers", coverage_diagnostics_version=1)
+                    records.append(candidate(EPIC, GAME_URL, "Fixture Game", offer_window={
+                        "starts_at": "2026-12-01T16:00:00+00:00", "ends_at": "2026-12-10T16:00:00+00:00",
+                        "market": "US"}))
         record_run(self.directory, NOW.isoformat(), batches)
         snapshot = self.fixture.read("latest.json")
         health = self.fixture.read("source-health.json")
-        verification = {"schema_version": 1, "run_id": snapshot["run_id"],
-                        "collected_at": NOW.isoformat(), "checked_at": NOW.isoformat(), "articles": {}}
+        verification = verify(snapshot, health, FixtureClient(), NOW)
         self.fixture.put("claim-verification.json", verification)
         (self.directory / "briefing-draft.md").write_text(draft(snapshot, health, verification, now=NOW), encoding="utf-8")
         self.fixture.put("history-report.json", {"schema_version": 1, "status": "restored",
@@ -46,6 +59,16 @@ class HandoffGateTests(unittest.TestCase):
         self.assertTrue(self.fixture.validate()["valid"])
         with patch.dict(os.environ, {"GITHUB_RUN_ID": "123", "GITHUB_SHA": "abc", "GITHUB_REF": "refs/heads/main"}):
             self.fixture.put("run-manifest.json", build(self.directory, STAGES, NOW))
+
+    def test_missing_epic_catalog_evidence_reaches_delivery_index(self):
+        self.create_package(epic=True)
+        index = build_index(self.directory, "owner/repo", 123, "abc", "refs/heads/main", 500, "primary", now=NOW)
+        self.assertTrue(index["handoff_ready"])
+        self.assertEqual(index["status"], "partial")
+        self.assertIn("1 pending", index["warnings"][0])
+        body = (self.directory / "briefing-draft.md").read_text()
+        self.assertNotIn(GAME_URL, body)
+        self.assertIn("disneyfoodblog.com/fixture", body)
 
     def gate(self, **kwargs):
         return check_package(self.directory, 123, "abc", "refs/heads/main", now=NOW, **kwargs)

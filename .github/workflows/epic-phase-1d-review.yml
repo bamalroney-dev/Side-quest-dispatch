@@ -1,0 +1,42 @@
+name: Epic Phase 1D runner review
+on:
+  push:
+    branches: [review/phase-1d-epic-verification]
+    paths:
+      - .github/workflows/epic-phase-1d-review.yml
+      - research/epic_runner_review.py
+      - research/tests/test_epic_runner_review.py
+      - research/epic_editorial.py
+      - research/gaming.py
+      - research/verification.py
+      - scripts/epic_offers.py
+      - scripts/sync_epic_free_games.py
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.ref == 'refs/heads/review/phase-1d-epic-verification'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Offline regression tests
+        run: |
+          python -m unittest discover -s tests
+          python -m unittest discover -s research/tests
+          node --test tests/free-games.test.js
+      - name: Rehearse Epic delivery without publishing
+        run: timeout 130s python -m research.epic_runner_review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: epic-runner-review-${{ github.run_attempt }}
+          path: epic-runner-review.json
+          if-no-files-found: error
+          retention-days: 14

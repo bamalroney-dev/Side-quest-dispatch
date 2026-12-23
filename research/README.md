@@ -41,7 +41,7 @@ python -m research.briefing --verify --output research-data/briefing-draft.md
 
 The draft identifies failed sources and refuses to use a prior snapshot after a failed collection. It links to candidate sources and includes only structured claims that passed verification. The original headlines and summaries remain in `latest.json`. Omitting `--verify` generates a link-only draft without fetching evidence.
 
-Pokémon release dates require a unique product match and an exact date in the official press schedule. Pokémon MSRP still requires separate official product evidence. Epic's price and deadline require a fresh U.S. catalog response that matches the collected product and promotion window. The briefing omits expired offers. Amazon Luna's announcement can help identify games for review. Account-specific claims, eligibility, and deadlines require a separate check.
+Pokémon release dates require a unique product match and an exact date in the official press schedule. Pokémon MSRP still requires separate official product evidence. Epic's price and deadline come from the same run's US catalog response. The briefing omits expired offers. Amazon Luna's announcement can help identify games for review. Account-specific claims, eligibility, and deadlines require a separate check.
 
 ## Run on GitHub Actions
 
@@ -114,3 +114,56 @@ Primary collection moves to 3:17 PM America/Chicago; a separate recovery workflo
 Every successful new collection uploads the unchanged research-data artifact, then a small separate briefing-input-index artifact. The index binds actual artifact ID, producer run/commit/ref, Central date, snapshot ID, source coverage, warnings and nine hashes (seven package files plus manifest and validation report). Consumers first locate the newest eligible successful Research collection on main, download the small index where present, verify identity/date and then fetch and parse the named research-data package. The index is a pointer, not evidence that ingestion or claim verification has happened. Phase 1 legacy packages without an index remain compatible. A failure to create the index fails the collection, but committed history remains recoverable. A manual collection does not auto-archive unless explicitly dispatched with delivery_recovery=true; the editorial workflow checks the producer index, then applies the existing package gate before Notion initialization. Existing scheduled archives and manual archive/draft PR paths remain unchanged. Review CI generates only review-named artifacts and runs a read-only production probe, never dispatches recovery or accesses Notion.
 
 Deployment acceptance: verify a primary run and index; confirm recovery skips when the package is valid; exercise recovery with a missing/invalid package under explicit approval; inspect history continuity, archive receipt deduplication, and actual evening briefing ingestion/read-back. Rollback by reviewed revert of Phase 1B only, retaining Phase 1 and all research-data artifacts, history and archive receipts. The ChatGPT scheduled task remains unchanged; after approval it can optionally use the new index for discovery, but still must parse the full package.
+
+### Phase 1C — incident-specific source reliability (Dec 10–15, 2026)
+
+The production checkpoint for Dec 15 was GitHub Actions run **49576084430**
+(artifact **16898121410**, SQLite snapshot 23, 365 historical URLs). The
+Dec 10–15 Pokémon failures were not a lack of announcements: the old general
+news path redirected to `/us/news` and the old press home redirected to
+`/en/User/ExternalRedirect`. Both served no usable candidates. The new official
+TCG hub and migrated newsroom are independent entry points; the North American
+publisher schedule is a bounded fallback when either fails.
+
+* Pokémon: use `https://www.pokemon.com/us/pokemon-tcg` and
+  `https://pokemon.gamespress.com/`. Filter the migrated newsroom's headline
+  links, not assets, locale links, or product navigation. If an endpoint fails,
+  use `https://press.pokemon.com/en/Items/Schedule/Trading-Card-Game` for linked,
+  dated products from 60 days before through 365 days after collection. Schedule
+  discovery is **not** a substitute for complete announcement coverage: keep the
+  source degraded if a primary fails. A 200 access challenge or redirect
+  interstitial is not a healthy empty result. No attempt is made to bypass an
+  access challenge. No inferred MSRP or release date is published.
+* Epic uses the [US promotions feed](../docs/epic-phase-1d.md) for standard
+  and vault giveaways. The December 15 and 18 fixtures exercise active offers
+  alongside future mystery listings. No product-page requests are required.
+* Recovery: after every source has its initial isolated attempt, only degraded
+  or failed Pokémon and Epic workers receive one bounded retry (45s and 60s
+  maximum, constrained by remaining per-source and total budgets). The better
+  complete batch wins; do not combine conflicting offer windows or rerun healthy
+  sources. Initial/retry endpoint outcomes and selection are kept in source
+  health. Existing daily delivery recovery still refuses redundant full
+  collection for a valid partial artifact; its probe now explicitly reports
+  unresolved source gaps. No schedules or archive policies are changed.
+* History/Notion: exact legacy press release slugs have a migrated identity.
+  Existing canonical history rows and receipts remain untouched, and the new
+  reachable URL inherits the first-seen ID. Receipt comparison treats exact
+  aliases as the same item, while still allowing newly verified claim changes.
+  There is no fuzzy title matching, history reset or Notion write in review.
+  Legacy run manifests retain their existing checksum/diagnostic contract.
+* Review: `.github/workflows/phase-1c-review.yml` runs on the dedicated review
+  branch with read-only contents/actions access and isolated artifact names.
+  It restores production history read-only, collects, verifies, validates,
+  builds a manifest and runs the offline editorial preview. No production
+  publishing, archive, or write permission is enabled.
+
+Fixtures in `research/tests/fixtures/phase1c` are compact reproductions of
+the observed endpoint and payload shapes, not complete scraped pages. Run
+`python -m unittest discover -s tests -v` and
+`python -m unittest discover -s research/tests -v` before considering approval.
+
+### Epic catalog review
+
+The [Phase 1D workflow](../.github/workflows/epic-phase-1d-review.yml) compares
+tracker and editorial selections using a single response. See the
+[eligibility rules and report fields](../docs/epic-phase-1d.md).

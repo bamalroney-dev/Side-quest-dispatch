@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from jsonschema import ValidationError
+from . import epic_editorial as epic
 from .contract import validate_document
 from .storage import write_json
 from .validate import central_date, inspect
@@ -43,6 +44,22 @@ def build(directory, stages, now, *, expected_date=None, require_diagnostics=Fal
         errors.append("Required execution diagnostics missing")
     sources = health.get("sources", [])
     warnings = []
+    for source in sources:
+        if source["source"] == epic.EPIC and "catalog_validated" in source and not errors:
+            snapshot = read("latest")
+            verification = read("claim-verification")
+            if snapshot and verification:
+                articles = [a for a in snapshot["articles"] if a["source"] == epic.EPIC]
+                info = epic.coverage(source, articles, verification, now)
+                if info["status"] not in ("complete", "confirmed_empty"):
+                    warnings.append(epic.summary(info))
+        if source["status"] != "ok" and source.get("coverage_diagnostics_version") == 1:
+            reasons = [str(c.get("error", "invalid records")) for c in source["checks"]
+                       if c.get("status") == "failed" or c.get("skipped")]
+            reasons.extend(str(i["reason"]) for i in source.get("coverage_issues", []))
+            why = "; ".join(dict.fromkeys(reasons))[:500] or source.get("execution_error") or "Incomplete coverage"
+            warnings.append(f"{source['source']} {source['status']}: {why}. "
+                            "No-record result is not confirmation of no news/offers.")
     history = read("history-report") if (directory / "history-report.json").exists() else None
     if history:
         if history["status"] == "failed":

@@ -7,6 +7,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from jsonschema import Draft202012Validator, FormatChecker
 
 from scripts.editorial import timestamp, valid_https
+from scripts.pokemon_tcg_discovery import publisher_identity
 
 FORMATS = FormatChecker()
 SCHEMA = json.loads(Path(__file__).with_name("article.schema.json").read_text(encoding="utf-8"))

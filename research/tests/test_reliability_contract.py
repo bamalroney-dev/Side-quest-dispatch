@@ -12,6 +12,7 @@ from research.disney_food_blog import SOURCE as DFB
 from research.manifest import build
 from research.storage import record_run, write_json
 from research.validate import inspect
+from scripts.epic_offers import active_offers
 from research import gaming
 from research.verification import verify
 from test_collection import FixtureClient
@@ -166,9 +167,12 @@ class ContractTests(unittest.TestCase):
         batches = [([game] if name == gaming.EPIC else [],
                     {"source": name, "status": "ok", "method": None, "checks": []})
                    for name in sorted(SOURCE_NAMES)]
+        for _, source in batches:
+            if source["source"] == gaming.EPIC:
+                source["catalog_offers"] = active_offers(json.loads(storefront(deadline)), NOW)[0]
         self.assertTrue(record_run(self.directory, NOW.isoformat(), batches))
         snapshot, report = self.read("latest.json"), self.read("source-health.json")
-        verification = verify(snapshot, report, FixtureClient(storefront(deadline)), NOW)
+        verification = verify(snapshot, report, FixtureClient(), NOW)
         self.assertEqual(verification["articles"][GAME_URL]["claims"]["claim_deadline"]["status"], "verified")
         self.put("claim-verification.json", verification)
         (self.directory / "briefing-draft.md").write_text(draft(snapshot, report, verification, now=NOW), encoding="utf-8")

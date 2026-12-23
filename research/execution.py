@@ -23,6 +23,12 @@ COLLECTORS = {
     gaming.OSRS: gaming.collect_osrs,
 }
 
+# Only these incident-affected sources receive a second isolated source attempt.
+# HTTP transient retries and DFB fallback already operate inside their worker.
+RECOVERY_SECONDS = {gaming.POKEMON: 45, gaming.EPIC: 60}
+STATUS_RANK = {"failed": 0, "degraded": 1, "ok": 2}
+
+
 def positive_seconds(value):
     seconds = float(value)
     if not math.isfinite(seconds) or seconds <= 0:
@@ -95,7 +101,41 @@ def collect_all(*, source_seconds=120, total_seconds=660, sources=None,
             batches.append((records, health))
         except Exception as exc:
             batches.append(failed(source, "collector_exception", 0, detail=type(exc).__name__))
+    # Let every source have its first attempt before recovering only unhealthy
+    # targeted sources. Recovery never repeats healthy inputs or rewrites history.
+    for index, (records, health) in enumerate(batches):
+        source = health["source"]
+        if source not in RECOVERY_SECONDS or health["status"] == "ok":
+            continue
+        duration = health.get("duration_seconds", 0)
+        budget = min(RECOVERY_SECONDS[source], source_seconds - duration,
+                     total_seconds - (clock() - start))
+        initial = {"status": health["status"], "checks": health["checks"],
+                   "records": len(records), "coverage_issues": health.get("coverage_issues", []),
+                   "execution_error": health.get("execution_error")}
+        if budget <= 0 or not health.get("attempted", True):
+            health["recovery"] = {"decision": "not_attempted_budget", "initial": initial}
+            continue
+        try:
+            recovered, retry_health = run(source, budget)
+            validate_batch(source, recovered, retry_health)
+        except Exception as exc:
+            recovered, retry_health = failed(source, "collector_exception", 0, detail=type(exc).__name__)
+        retry = {"status": retry_health["status"], "checks": retry_health["checks"],
+                 "records": len(recovered), "coverage_issues": retry_health.get("coverage_issues", []),
+                 "execution_error": retry_health.get("execution_error")}
+        # Keep the better batch. For equal degraded outcomes, retain the batch with
+        # more usable records; never combine potentially conflicting offer windows.
+        chosen = (STATUS_RANK[retry_health["status"]], len(recovered)) > (STATUS_RANK[health["status"]], len(records))
+        selected_records, selected_health = (recovered, retry_health) if chosen else (records, health)
+        selected_health["duration_seconds"] = round(duration + retry_health.get("duration_seconds", 0), 3)
+        selected_health["recovery"] = {"decision": "replaced" if chosen else "retained_initial",
+                                       "initial": initial, "retry": retry, "budget_seconds": budget}
+        batches[index] = (selected_records, selected_health)
+    for _, health in batches:
+        health["coverage_diagnostics_version"] = 1
     return batches
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from .models import validate_article
+from .models import validate_article, publisher_identity
 
 SCHEMA_VERSION = 1
 DDL = """
@@ -55,6 +55,12 @@ def record_run(directory, collected_at, batches):
                 for source in json.loads(prior_report[0])["sources"]
             } if prior_report else {}
             run_id = db.execute("INSERT INTO runs (health) VALUES ('{}')").lastrowid
+            # Existing rows remain intact. Exact press migration aliases keep the
+            # original first-seen ID while the new reachable URL gets its own row.
+            identities = {}
+            for historical_url, first in db.execute("SELECT canonical_url, first_run_id FROM articles"):
+                identity = publisher_identity(historical_url)
+                identities[identity] = min(first, identities.get(identity, first))
             unique = {}
             previously_seen_urls = []
             sources = []
@@ -67,12 +73,15 @@ def record_run(directory, collected_at, batches):
                     unique[url] = record
                     if record["published_at"]:
                         dates.append(record["published_at"])
+                    identity = publisher_identity(url)
+                    prior_first = identities.get(identity)
                     inserted = db.execute("""
                         INSERT INTO articles (canonical_url, record, first_run_id, last_run_id)
                         VALUES (?, ?, ?, ?) ON CONFLICT(canonical_url) DO NOTHING
-                    """, (url, json.dumps(record), run_id, run_id))
-                    if inserted.rowcount:
+                    """, (url, json.dumps(record), prior_first or run_id, run_id))
+                    if inserted.rowcount and prior_first is None:
                         new += 1
+                        identities[identity] = run_id
                     else:
                         repeated += 1
                         previously_seen_urls.append(url)

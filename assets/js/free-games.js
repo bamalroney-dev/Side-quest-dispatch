@@ -18,86 +18,209 @@
     return title.normalize('NFKC').toLowerCase().replace(/&/g, ' and ')
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
-  function matchEpicOffer(game, snapshot, now = Date.now()) {
-    if (storeOf(game) !== 'Epic Games' || !snapshot) return null;
-    const age = now - Date.parse(snapshot.checkedAt);
-    if (!(age >= 0 && age < maxSnapshotAge) || !Array.isArray(snapshot.offers)) return null;
-
-    const title = titleKey(game.title.replace(/\s*\(Epic Games(?: Store)?\)\s*Giveaway\s*$/i, ''));
-    const matches = snapshot.offers.filter(offer => typeof offer?.title === 'string' &&
-      titleKey(offer.title) === title);
-    if (!title || matches.length !== 1) return null;
-
-    const [offer] = matches;
-    if (!Number.isFinite(Date.parse(offer.deadline)) ||
-        typeof offer.subscriptionRequired !== 'boolean' ||
-        !/^https:\/\/store\.epicgames\.com\/en-US\/p\/[a-z0-9-]+$/.test(offer.claimUrl)) return null;
-    return offer;
-  }
-  async function loadEpicSnapshot() {
-    try {
-      const response = await fetch(epicSnapshotUrl, {signal: AbortSignal.timeout(5000)});
-      return response.ok ? await response.json() : null;
-    } catch (_) {
-      return null;
-    }
-  }
+  const EPIC = 'Epic Games';
+  const official = 'https://store.epicgames.com/en-US/free-games';
+  const key = title => titleKey(title.replace(/\s*\(Epic Games(?: Store)?\)\s*Giveaway\s*$/i, ''));
+  const fresh = (date, now) => {
+    const age = now - Date.parse(date);
+    return typeof date === 'string' && date.endsWith('Z') && age >= 0 && age < maxSnapshotAge;
+  };
   function eligible(game) {
-    return game.type === 'Game' && game.status === 'Active' && storeOf(game) &&
+    return game?.type === 'Game' && game.status === 'Active' && typeof game.title === 'string' &&
+      key(game.title) && Number.isSafeInteger(game.id) && storeOf(game) &&
       !/free weekend|free trial|play for free until|beta access/i.test(game.title + ' ' + game.description);
   }
-  if (typeof module !== 'undefined') module.exports = {storeOf, eligible, matchEpicOffer};
-  if (typeof document === 'undefined') return;
-  const status = document.getElementById('status'), container = document.getElementById('games');
-  let epicSnapshot = null;
-  let games = [], claimed = {}, seen = [], fresh = new Set(), storage = true;
-  try { claimed = JSON.parse(localStorage.getItem('sqd-claimed') || '{}'); seen = JSON.parse(localStorage.getItem('sqd-seen') || '[]'); if (!claimed || Array.isArray(claimed) || typeof claimed !== 'object') claimed = {}; if (!Array.isArray(seen)) seen = []; } catch (_) { storage = false; }
-  function element(tag, text) { const el = document.createElement(tag); el.textContent = text; return el; }
-  function render() {
-    container.replaceChildren();
-    const filtered = games.filter(g => (document.getElementById('store').value === 'all' || storeOf(g) === document.getElementById('store').value) && (!document.getElementById('hide').checked || !claimed[g.id]));
-    for (const g of filtered) {
-      const verified = matchEpicOffer(g, epicSnapshot);
-      if (verified && Date.parse(verified.deadline) <= Date.now()) continue;
-      const card = element('article', '');
-      card.append(element('p', storeOf(g) + (fresh.has(g.id) ? ' · New since your last visit' : '')),
-        element('h2', g.title), element('p', g.description),
-        element('p', verified ? (verified.subscriptionRequired ? 'Subscription required' : 'No subscription required · Epic account required') :
-          storeOf(g) === 'Amazon Gaming' ? 'Prime may be required · See claim terms' : 'Check Epic for claim terms'),
-        element('p', verified ? 'Claim by ' + centralTime.format(new Date(verified.deadline)) :
-          g.end_date && g.end_date !== 'N/A' ? 'Feed deadline: ' + g.end_date + ' (timezone unspecified; verify at store)' : 'Deadline not supplied — check store'));
-      const link = element('a', verified ? 'Claim on Epic Games Store ↗' : 'View feed listing ↗');
-      if (verified) {
-        card.append(element('p', 'Verified on Epic Games Store · ' + centralTime.format(new Date(epicSnapshot.checkedAt))));
-        link.href = verified.claimUrl;
-        card.append(link);
-      } else try { const url = new URL(g.open_giveaway_url); if (url.protocol === 'https:' && url.hostname === 'www.gamerpower.com') { link.href = url.href; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.append(link); } } catch (_) {}
-      const button = element('button', claimed[g.id] ? 'Undo claimed mark' : 'Mark claimed'); button.type = 'button';
-      button.onclick = () => { claimed[g.id] = !claimed[g.id]; try { localStorage.setItem('sqd-claimed', JSON.stringify(claimed)); } catch (_) { status.textContent = 'Browser storage unavailable; marks will not persist.'; } render(); };
-      card.append(button); container.append(card);
+  function validOffer(o) {
+    return typeof o?.title === 'string' && key(o.title) &&
+      typeof o.deadline === 'string' && o.deadline.endsWith('Z') && Number.isFinite(Date.parse(o.deadline)) &&
+      [true, false, null].includes(o.subscriptionRequired) &&
+      typeof o.claimUrl === 'string' && /^https:\/\/store\.epicgames\.com\/en-US\/p\/[a-z0-9-]+$/.test(o.claimUrl);
+  }
+  function epicState(snapshot, now) {
+    const rows = new Map(), expired = new Set();
+    const result = {rows, expired, message: 'Epic verification unavailable.'};
+    const v2 = snapshot?.schemaVersion === 2;
+    if (!Array.isArray(snapshot?.offers) || ![undefined, 1, 2].includes(snapshot.schemaVersion)) return result;
+    const state = v2 ? snapshot.status : 'legacy';
+    if (v2 && !['complete', 'confirmed_empty', 'partial', 'unavailable'].includes(state)) return result;
+    const attempt = v2 ? snapshot.lastAttemptAt : snapshot.checkedAt;
+    const current = fresh(attempt, now);
+    const incomplete = state === 'partial' || state === 'unavailable';
+    let invalid = false;
+    function add(list, date, kind) {
+      if (!Array.isArray(list)) { invalid = true; return; }
+      for (const o of list) {
+        if (!validOffer(o)) { invalid = true; continue; }
+        const name = key(o.title);
+        if (Date.parse(o.deadline) <= now) { expired.add(name); continue; }
+        if (!fresh(date, now)) continue;
+        rows.set(name, {store: EPIC, title: o.title, offer: o, date, kind, id: 'epic:' + o.claimUrl});
+      }
     }
-    if (!container.childElementCount) container.append(element('p', 'No matching offers in this feed. Check the official stores above for complete listings.'));
+    if (state !== 'confirmed_empty' && (!v2 || incomplete || current)) {
+      add(snapshot.offers, snapshot.checkedAt, incomplete || !current ? 'Cached' : 'Verified');
+    }
+    for (const o of Array.isArray(snapshot.lastComplete?.offers) ? snapshot.lastComplete.offers : []) {
+      if (validOffer(o) && Date.parse(o.deadline) <= now) expired.add(key(o.title));
+    }
+    if (state === 'partial' && current) {
+      for (const item of Array.isArray(snapshot.pendingVerification) ? snapshot.pendingVerification : []) {
+        if (typeof item?.title !== 'string' || !key(item.title)) continue;
+        const name = key(item.title);
+        if (!expired.has(name) && !rows.has(name)) {
+          rows.set(name, {store: EPIC, title: item.title, kind: 'Pending verification', id: 'pending:' + name});
+        }
+      }
+      add(snapshot.verifiedThisAttempt, attempt, 'Verified');
+    }
+    if (!current) result.message = 'Epic verification is out of date. Check the store for current offers.';
+    else if (invalid) result.message = 'Some Epic records could not be verified.';
+    else if (state === 'confirmed_empty' && !snapshot.offers.length) result.message = 'Epic confirmed no eligible US offers at the last check.';
+    else if (state === 'partial') result.message = 'Epic verification is incomplete. Check pending listings at the store.';
+    else if (state === 'unavailable') result.message = 'Epic verification unavailable. Cached offers use their original check time.';
+    else if (rows.size) result.message = 'Epic US offers checked ' + centralTime.format(new Date(attempt)) + '.';
+    else result.message = 'No current Epic verification available.';
+    return result;
+  }
+  function combine(feed, snapshot, now = Date.now()) {
+    const {rows, expired, message} = epicState(snapshot, now);
+    const extra = [];
+    for (const g of feed.filter(eligible)) {
+      const store = storeOf(g), name = key(g.title);
+      if (store === EPIC && rows.has(name)) {
+        const row = rows.get(name);
+        row.feedId = g.id;
+        continue;
+      }
+      if (store === EPIC && expired.has(name)) continue;
+      extra.push({id: g.id, store, title: g.title, kind: 'Feed only', feed: g});
+    }
+    const rank = {'Verified': 0, 'Cached': 1, 'Pending verification': 2};
+    const epic = [...rows.values()].sort((a,b) => rank[a.kind] - rank[b.kind]);
+    return {games: [...epic, ...extra], message};
+  }
+  if (typeof module !== 'undefined') module.exports = {storeOf, eligible, combine};
+  if (typeof document === 'undefined') return;
+
+  const byId = id => document.getElementById(id);
+  const container = byId('games');
+  let feed = [], snapshot, feedStatus = '', timer, storage = true;
+  let claimed = {}, seen = [], previous = new Set();
+  try {
+    const marks = JSON.parse(localStorage.getItem('sqd-claimed') || '{}');
+    const ids = JSON.parse(localStorage.getItem('sqd-seen') || '[]');
+    if (marks && typeof marks === 'object' && !Array.isArray(marks)) claimed = marks;
+    if (Array.isArray(ids)) seen = ids;
+  } catch (_) { storage = false; }
+  function persist(name, value) {
+    try { localStorage.setItem(name, JSON.stringify(value)); } catch (_) { storage = false; }
+  }
+  function element(tag, text, style) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    if (style) el.className = style;
+    return el;
+  }
+  function cardFor(row) {
+    const {id, store, title, kind, offer, feed: g} = row;
+    const card = element('article', '');
+    const isNew = previous.size && !previous.has(id) && !previous.has(row.feedId);
+    card.append(element('div', store + (isNew ? ' · New' : ''), 'store-name'),
+      element('h2', title), element('strong', kind === 'Verified' ? 'Listed by Epic' : kind, kind === 'Verified' ? 'verified' : 'other'));
+    let href, action;
+    if (offer) {
+      card.append(element('p', 'Claim by ' + centralTime.format(new Date(offer.deadline))),
+        element('p', offer.subscriptionRequired === null ? 'Check Epic for claim terms' :
+          offer.subscriptionRequired ? 'Subscription required' : 'No subscription required · Epic account required'),
+        element('small', 'Epic promotions feed checked · ' + centralTime.format(new Date(row.date))));
+      href = offer.claimUrl;
+      action = kind === 'Cached' ? 'Check availability on Epic' : 'Claim on Epic';
+    } else if (g) {
+      if (g.description) card.append(element('p', g.description));
+      card.append(element('p', store === EPIC ? 'Check Epic for claim terms' : 'Prime may be required'),
+        element('small', g.end_date && g.end_date !== 'N/A' ? 'Feed deadline ' + g.end_date + ' (timezone unspecified)' : 'Check the store for the deadline'));
+      try {
+        const url = new URL(g.open_giveaway_url);
+        if (url.origin === 'https://www.gamerpower.com') href = url.href;
+      } catch (_) { /* Ignore invalid third-party links. */ }
+      action = 'View feed listing';
+    } else {
+      card.append(element('p', 'Availability and claim terms are unconfirmed.'));
+      href = official;
+      action = 'Check Epic offers';
+    }
+    const actions = element('div', '', 'offer-actions');
+    if (href) {
+      const link = element('a', action + ' ↗');
+      link.href = href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      actions.append(link);
+    }
+    if (offer || g) {
+      const button = element('button', claimed[id] ? 'Undo claimed mark' : 'Mark claimed');
+      button.type = 'button';
+      button.onclick = () => {
+        claimed[id] = !claimed[id];
+        if (row.feedId != null) claimed[row.feedId] = claimed[id];
+        persist('sqd-claimed', claimed);
+        render();
+      };
+      actions.append(button);
+    }
+    card.append(actions);
+    return card;
+  }
+  function render() {
+    const now = Date.now();
+    const {games, message} = combine(feed, snapshot, now);
+    const store = byId('store').value;
+    const filtered = games.filter(g => (store === 'all' || store === g.store) &&
+      (!byId('hide').checked || !claimed[g.id]));
+    byId('coverage').hidden = store === 'Amazon Gaming';
+    byId('coverage').textContent = snapshot === undefined ? 'Checking Epic offers…' : message;
+    byId('status').textContent = feedStatus + ' · ' + filtered.length + ' shown' +
+      (storage ? '' : ' · Browser storage unavailable');
+    container.replaceChildren(...filtered.map(cardFor));
+    if (!filtered.length) container.append(element('p', 'No listings match the current filters.'));
+    clearTimeout(timer);
+    const changes = games.filter(g => g.offer).map(g => Date.parse(g.offer.deadline));
+    for (const d of [snapshot?.checkedAt, snapshot?.lastAttemptAt]) changes.push(Date.parse(d) + maxSnapshotAge);
+    const next = Math.min(...changes.filter(t => t > now));
+    if (Number.isFinite(next)) timer = setTimeout(render, Math.min(next - now + 10, 2147483647));
+  }
+  async function request(url, timeout) {
+    const response = await fetch(url, {signal: AbortSignal.timeout(timeout)});
+    if (!response.ok) throw Error('Unavailable');
+    return response.json();
   }
   async function load() {
-    const button = document.getElementById('refresh'); button.disabled = true;
-    status.textContent = 'Checking giveaway feed…';
-    try {
-      const [response, snapshot] = await Promise.all([
-        fetch('https://www.gamerpower.com/api/giveaways?type=game', {signal: AbortSignal.timeout(20000)}),
-        loadEpicSnapshot()
-      ]);
-      if (!response.ok) throw Error('Feed unavailable');
-      const data = await response.json();
-      if (!Array.isArray(data) && !(data && Number(data.status) === 201)) throw Error('Unexpected feed response');
-      epicSnapshot = snapshot;
-      games = (Array.isArray(data) ? data : []).filter(eligible);
-      fresh = new Set(seen.length ? games.filter(g => !seen.includes(g.id)).map(g => g.id) : []);
+    byId('refresh').disabled = true;
+    previous = new Set(seen);
+    feedStatus = 'Checking feed…';
+    const feedTask = request('https://www.gamerpower.com/api/giveaways?type=game', 20000).then(data => {
+      if (!Array.isArray(data) && Number(data?.status) !== 201) throw Error('Invalid feed');
+      feed = Array.isArray(data) ? data : [];
+      feedStatus = 'Feed checked ' + centralTime.format(new Date());
+    }).catch(() => { feed = []; feedStatus = 'GamerPower feed unavailable'; });
+    const epicTask = request(epicSnapshotUrl, 5000).then(data => { snapshot = data; })
+      .catch(() => { snapshot = null; });
+    function update() {
+      const {games} = combine(feed, snapshot);
+      for (const g of games) {
+        if (g.feedId != null && claimed[g.id] == null && claimed[g.feedId]) claimed[g.id] = true;
+      }
       seen = [...new Set([...seen, ...games.map(g => g.id)])];
-      try { localStorage.setItem('sqd-seen', JSON.stringify(seen)); } catch (_) { storage = false; }
-      status.textContent = 'Feed checked ' + new Date().toLocaleString() + ' · ' + games.length + ' offers' + (storage ? '' : ' · Browser storage unavailable'); render();
-    } catch (_) { status.textContent = 'Could not refresh offers. Any displayed results may be stale. Check the official stores above.'; }
-    finally { button.disabled = false; }
+      persist('sqd-seen', seen);
+      persist('sqd-claimed', claimed);
+      render();
+    }
+    try { await Promise.allSettled([feedTask.then(update), epicTask.then(update)]); }
+    finally { byId('refresh').disabled = false; }
   }
-  document.getElementById('store').onchange = render; document.getElementById('hide').onchange = render; document.getElementById('refresh').onclick = load;
+  byId('store').onchange = render;
+  byId('hide').onchange = render;
+  byId('refresh').onclick = load;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
   load();
 })();
