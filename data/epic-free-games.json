@@ -1,24 +1,24 @@
 {
   "schemaVersion": 2,
   "status": "complete",
-  "lastAttemptAt": "2026-12-26T20:07:24Z",
-  "checkedAt": "2026-12-26T20:07:24Z",
-  "lastSuccessfulCheck": "2026-12-26T20:07:24Z",
+  "lastAttemptAt": "2026-12-27T20:39:51Z",
+  "checkedAt": "2026-12-27T20:39:51Z",
+  "lastSuccessfulCheck": "2026-12-27T20:39:51Z",
   "offers": [
     {
-      "title": "UNBEATABLE",
-      "claimUrl": "https://store.epicgames.com/en-US/p/unbeatable-e0ea49",
-      "deadline": "2026-12-27T16:00:00Z",
+      "title": "Monument Valley 3",
+      "claimUrl": "https://store.epicgames.com/en-US/p/monument-valley-3-e8f642",
+      "deadline": "2026-12-28T16:00:00Z",
       "subscriptionRequired": null
     }
   ],
   "lastComplete": {
-    "checkedAt": "2026-12-26T20:07:24Z",
+    "checkedAt": "2026-12-27T20:39:51Z",
     "offers": [
       {
-        "title": "UNBEATABLE",
-        "claimUrl": "https://store.epicgames.com/en-US/p/unbeatable-e0ea49",
-        "deadline": "2026-12-27T16:00:00Z",
+        "title": "Monument Valley 3",
+        "claimUrl": "https://store.epicgames.com/en-US/p/monument-valley-3-e8f642",
+        "deadline": "2026-12-28T16:00:00Z",
         "subscriptionRequired": null
       }
     ]
