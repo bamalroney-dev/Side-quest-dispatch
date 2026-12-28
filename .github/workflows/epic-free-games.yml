@@ -2,6 +2,7 @@ name: Refresh Epic free games
 on:
   schedule:
     - cron: '13 16 * * *'
+    - cron: '43 18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,11 +18,21 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Read the latest main checkpoint after any queued refresh finishes.
+          ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Check Epic Store promotions
-        run: python scripts/sync_epic_free_games.py
+        env:
+          CONDITIONAL_FALLBACK: ${{ github.event_name == 'schedule' && github.event.schedule == '43 18 * * *' }}
+        run: |
+          if [[ "$CONDITIONAL_FALLBACK" == true ]]; then
+            python scripts/sync_epic_free_games.py --fallback-if-needed
+          else
+            python scripts/sync_epic_free_games.py
+          fi
       - name: Save updated verification data
         if: github.ref == 'refs/heads/main'
         run: |

@@ -1,4 +1,5 @@
 """Publish a small US snapshot of Epic's active, free-to-claim base games."""
+import argparse
 import json
 import os
 import re
@@ -75,6 +76,24 @@ def checkpoint(previous, now):
     return saved
 
 
+def has_post_rotation_checkpoint(previous, now):
+    """A saved v2 complete (including confirmed-empty) check covers this rotation."""
+    if not isinstance(previous, dict) or previous.get("schemaVersion") != 2:
+        return False
+    rotation = now.astimezone(timezone.utc).replace(hour=16, minute=0, second=0, microsecond=0)
+    if now < rotation:
+        rotation -= timedelta(days=1)
+    try:
+        saved = checkpoint(previous, now)
+        if saved is None or not rotation <= utc_date(saved["checkedAt"]) <= now:
+            return False
+        # A later degraded attempt must not be mistaken for a successful check.
+        # Its valid lastComplete still counts if it was saved after this rotation.
+        return previous.get("checkedAt") == saved["checkedAt"] == previous.get("lastSuccessfulCheck")
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
 def pending(issue):
     return {"title": issue["title"], "reason": "ambiguous_offer"}
 
@@ -134,8 +153,19 @@ def save(path, snapshot):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fallback-if-needed", action="store_true",
+                        help="Skip the catalog request if a validated checkpoint already covers the latest 16:00 UTC rotation")
+    args = parser.parse_args()
     now = datetime.now(timezone.utc).replace(microsecond=0)
     previous = json.loads(SNAPSHOT.read_text(encoding="utf-8")) if SNAPSHOT.exists() else None
+    if args.fallback_if_needed and has_post_rotation_checkpoint(previous, now):
+        message = "Epic fallback skipped: saved complete checkpoint covers the latest 16:00 UTC rotation"
+        print(message)
+        if os.getenv("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
+                print(message, file=report)
+        return
     snapshot = refresh(now, previous)
     save(SNAPSHOT, snapshot)
     diag = snapshot["diagnostics"]
