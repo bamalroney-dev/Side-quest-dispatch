@@ -1,7 +1,7 @@
 name: Research delivery recovery
 on:
   schedule:
-    - cron: '37 17 * * *'
+    - cron: '37 7 * * *'
       timezone: America/Chicago
   workflow_dispatch:
 permissions:
