@@ -211,19 +211,6 @@
       "reference_price_source": "https://celadoninfo.com/us/products/30th-celebration-ultra-premium-collection-night"
     },
     {
-      "date": "2026-11-13",
-      "name": "Mega Greninja ex League Battle Deck",
-      "msrp_usd": null,
-      "source": "https://www.pokemon.com/us/news/check-out-every-pokemon-tcg-product-release-in-november-2026",
-      "id": "mega-greninja-ex-league-battle-deck",
-      "variant": null,
-      "announcement_date": null,
-      "release_date": "2026-11-13",
-      "msrp_verified": false,
-      "reference_price_usd": 29.99,
-      "reference_price_source": "https://celadoninfo.com/us"
-    },
-    {
       "date": "2026-11-20",
       "name": "Mega Evolution—Delta Reign Build & Battle Box",
       "msrp_usd": null,
@@ -291,6 +278,20 @@
       "reference_price_usd": null,
       "reference_price_source": null,
       "source_label": "Target wider retail release listing"
+    },
+    {
+      "date": "2026-12-11",
+      "name": "Mega Greninja ex League Battle Deck",
+      "msrp_usd": null,
+      "source": "https://www.pokemon.com/us/pokemon-tcg/product-gallery/mega-greninja-ex-league-battle-deck/",
+      "id": "mega-greninja-ex-league-battle-deck",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2026-12-11",
+      "msrp_verified": false,
+      "reference_price_usd": 29.99,
+      "reference_price_source": "https://celadoninfo.com/us",
+      "source_label": "Official product gallery (updated launch date)"
     },
     {
       "date": "2027-01-15",
@@ -431,6 +432,20 @@
       "reference_price_usd": null,
       "reference_price_source": null,
       "source_label": "Southern Hobby listing (exact day pending)"
+    },
+    {
+      "date": "2027-02",
+      "name": "Mega Evolution—Flowing Fists Pokémon Center Elite Trainer Box",
+      "msrp_usd": null,
+      "source": "https://support.pokemoncenter.com/hc/en-us/articles/4407702295572-Estimated-Preorder-Release-Dates",
+      "id": "mega-evolution-flowing-fists-poke-mon-center-elite-trainer-box",
+      "variant": null,
+      "announcement_date": null,
+      "release_date": "2027-02",
+      "msrp_verified": false,
+      "reference_price_usd": null,
+      "reference_price_source": null,
+      "source_label": "Pokémon Center Support US estimated ship month (exact day pending)"
     }
   ],
   "schema_version": 2
