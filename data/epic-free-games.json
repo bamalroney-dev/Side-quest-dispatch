@@ -1,24 +1,24 @@
 {
   "schemaVersion": 2,
   "status": "complete",
-  "lastAttemptAt": "2026-12-29T22:13:24Z",
-  "checkedAt": "2026-12-29T22:13:24Z",
-  "lastSuccessfulCheck": "2026-12-29T22:13:24Z",
+  "lastAttemptAt": "2026-12-30T22:04:45Z",
+  "checkedAt": "2026-12-30T22:04:45Z",
+  "lastSuccessfulCheck": "2026-12-30T22:04:45Z",
   "offers": [
     {
-      "title": "The Survivalists",
-      "claimUrl": "https://store.epicgames.com/en-US/p/the-survivalists-a43bfc",
-      "deadline": "2026-12-30T16:00:00Z",
+      "title": "Another Crab's Treasure",
+      "claimUrl": "https://store.epicgames.com/en-US/p/another-crabs-treasure-643c46",
+      "deadline": "2026-12-31T16:00:00Z",
       "subscriptionRequired": null
     }
   ],
   "lastComplete": {
-    "checkedAt": "2026-12-29T22:13:24Z",
+    "checkedAt": "2026-12-30T22:04:45Z",
     "offers": [
       {
-        "title": "The Survivalists",
-        "claimUrl": "https://store.epicgames.com/en-US/p/the-survivalists-a43bfc",
-        "deadline": "2026-12-30T16:00:00Z",
+        "title": "Another Crab's Treasure",
+        "claimUrl": "https://store.epicgames.com/en-US/p/another-crabs-treasure-643c46",
+        "deadline": "2026-12-31T16:00:00Z",
         "subscriptionRequired": null
       }
     ]
