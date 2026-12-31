@@ -1,24 +1,24 @@
 {
   "schemaVersion": 2,
   "status": "complete",
-  "lastAttemptAt": "2026-12-30T22:04:45Z",
-  "checkedAt": "2026-12-30T22:04:45Z",
-  "lastSuccessfulCheck": "2026-12-30T22:04:45Z",
+  "lastAttemptAt": "2026-12-31T21:52:01Z",
+  "checkedAt": "2026-12-31T21:52:01Z",
+  "lastSuccessfulCheck": "2026-12-31T21:52:01Z",
   "offers": [
     {
-      "title": "Another Crab's Treasure",
-      "claimUrl": "https://store.epicgames.com/en-US/p/another-crabs-treasure-643c46",
-      "deadline": "2026-12-31T16:00:00Z",
+      "title": "PAYDAY 3",
+      "claimUrl": "https://store.epicgames.com/en-US/p/payday-3",
+      "deadline": "2027-01-07T16:00:00Z",
       "subscriptionRequired": null
     }
   ],
   "lastComplete": {
-    "checkedAt": "2026-12-30T22:04:45Z",
+    "checkedAt": "2026-12-31T21:52:01Z",
     "offers": [
       {
-        "title": "Another Crab's Treasure",
-        "claimUrl": "https://store.epicgames.com/en-US/p/another-crabs-treasure-643c46",
-        "deadline": "2026-12-31T16:00:00Z",
+        "title": "PAYDAY 3",
+        "claimUrl": "https://store.epicgames.com/en-US/p/payday-3",
+        "deadline": "2027-01-07T16:00:00Z",
         "subscriptionRequired": null
       }
     ]
@@ -26,7 +26,7 @@
   "pendingVerification": [],
   "verifiedThisAttempt": [],
   "diagnostics": {
-    "catalogEntries": 2,
+    "catalogEntries": 1,
     "verified": 1,
     "pending": 0,
     "error": null,
