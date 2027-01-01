@@ -13,22 +13,14 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
-from source_registry import FEEDS, RESEARCH_TARGETS
+from source_registry import CATEGORIES, FEEDS, RESEARCH_TARGETS
 from publishing_diagnostics import emit_outcome, classify_story
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INDEX = ROOT / "data" / "story-index.json"
 POSTS = ROOT / "_posts"
 TZ = ZoneInfo("America/Chicago")
-CATEGORIES = [
-    "Jenks and Tulsa Family Activities", "Oklahoma Concerts and Live Music",
-    "Breaking U.S. and World News", "Viral Stories",
-    "Major U.S. and World Developments", "Surprising and Unusual News",
-    "Disney Parks", "Walt Disney World", "Disneyland California",
-    "Disney Cruise Line", "Disney Lorcana", "Pokémon Trading Card Game",
-    "Pokémon", "Pokémon Legends: Z-A Codes and Events",
-    "RuneScape 3", "Old School RuneScape",
-]
+
 
 def clean(value):
     value = re.sub(r"<[^>]*>", " ", value or "")

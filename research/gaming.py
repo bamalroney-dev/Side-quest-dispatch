@@ -11,7 +11,7 @@ from urllib.parse import urljoin, urlsplit
 from jsonschema import ValidationError
 
 from scripts.pokemon_tcg_discovery import Links, SOURCES as POKEMON_URLS, SCHEDULE_URL, candidates_from_html, schedule_candidates
-from scripts.source_registry import FEEDS
+from scripts.source_registry import source_by_id
 
 from .checks import collect_endpoints, check_endpoint
 from .parsing import article, rss_articles
@@ -20,7 +20,7 @@ POKEMON = "Pokémon TCG"
 POKEMON_HOSTS = {"www.pokemon.com": "www.pokemon.com", "pokemon.com": "www.pokemon.com",
                  "press.pokemon.com": "press.pokemon.com", "pokemon.gamespress.com": "pokemon.gamespress.com"}
 OSRS = "Old School RuneScape"
-OSRS_URL = FEEDS[OSRS][0][1]
+OSRS_URL = source_by_id("old-school-runescape")["url"]
 OSRS_HOSTS = {"secure.runescape.com": "secure.runescape.com",
               "oldschool.runescape.com": "oldschool.runescape.com"}
 LUNA = "Amazon Luna (Prime Gaming)"
