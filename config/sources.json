@@ -89,12 +89,13 @@
       "id": "pokemon-news",
       "name": "Pokémon News",
       "category": "Pokémon",
-      "type": "rss",
-      "url": "https://www.pokemon.com/us/pokemon-news/rss",
+      "type": "website",
+      "url": "https://www.pokemon.com/us/news",
       "enabled": true,
       "targets": [
         "dispatch"
-      ]
+      ],
+      "collector": "pokemon-news"
     },
     {
       "id": "runescape-3",

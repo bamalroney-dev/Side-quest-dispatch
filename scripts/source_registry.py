@@ -1,6 +1,7 @@
 """Load the shared source configuration and expose legacy dispatch views.
 
-Phase 1: dispatch RSS feeds and discovery targets are configuration-driven.
+Phase 1: dispatch RSS, the approved Pokémon website collector, and discovery
+targets are configuration-driven.
 The briefing inventory is informational until the research contract migrates.
 OSRS retains its existing shared endpoint via a stable source ID.
 """
@@ -50,7 +51,7 @@ def load_registry(path=REGISTRY_PATH):
         if any(not isinstance(source.get(key), str) or not source[key].strip()
                for key in ("name", "category")):
             raise ValueError(f"Missing name/category for {sid}")
-        if source.get("type") not in ("rss", "collector") or not _https_url(source.get("url")):
+        if source.get("type") not in ("rss", "collector", "website") or not _https_url(source.get("url")):
             raise ValueError(f"Invalid source type or HTTPS URL for {sid}")
         if type(source.get("enabled")) is not bool:
             raise ValueError(f"Expected boolean enabled for {sid}")
@@ -59,9 +60,14 @@ def load_registry(path=REGISTRY_PATH):
                 or any(t not in ("dispatch", "briefing") for t in targets)
                 or len(targets) != len(set(targets))):
             raise ValueError(f"Invalid targets for {sid}")
+        if source["type"] == "website" and (
+            source.get("collector") != "pokemon-news"
+            or source["url"] != "https://www.pokemon.com/us/news"
+        ):
+            raise ValueError(f"Unapproved website collector or URL for {sid}")
         if "dispatch" in targets:
-            if source["type"] != "rss" or source["category"] not in categories:
-                raise ValueError(f"Dispatch source {sid} needs RSS and a configured category")
+            if source["type"] not in ("rss", "website") or source["category"] not in categories:
+                raise ValueError(f"Dispatch source {sid} needs RSS or an approved website and a configured category")
             if source["enabled"]:
                 if source["url"] in dispatch_urls:
                     raise ValueError(f"Duplicate enabled dispatch URL for {sid}")
@@ -82,23 +88,31 @@ def load_registry(path=REGISTRY_PATH):
     return registry
 
 
-def dispatch_feeds(registry):
-    """Preserve source ordering and existing publisher labels."""
-    feeds = {}
+def dispatch_sources(registry):
+    """Preserve configured ordering and retain source type for routing."""
+    groups = {}
     for source in registry["sources"]:
         if source["enabled"] and "dispatch" in source["targets"]:
-            feeds.setdefault(source["category"], []).append((source["name"], source["url"]))
-    return feeds
+            groups.setdefault(source["category"], []).append(source)
+    return groups
+
+
+def dispatch_feeds(registry):
+    """Legacy RSS-only view for existing article-evidence consumers."""
+    return {category: feeds for category, sources in dispatch_sources(registry).items()
+            if (feeds := [(source["name"], source["url"])
+                          for source in sources if source["type"] == "rss"])}
 
 
 REGISTRY = load_registry()
 CATEGORIES = REGISTRY["categories"]
 FEEDS = dispatch_feeds(REGISTRY)
+DISPATCH_SOURCES = dispatch_sources(REGISTRY)
 # Research-only categories are not RSS endpoints. When a category gains RSS,
 # its discovery links remain in config, but it is no longer research-only.
 RESEARCH_TARGETS = {
     category: urls for category, urls in REGISTRY["research_targets"].items()
-    if category not in FEEDS
+    if category not in DISPATCH_SOURCES
 }
 
 

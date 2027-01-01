@@ -27,7 +27,7 @@ class RegistryTests(unittest.TestCase):
     def test_projection_obeys_enabled_and_targets_not_hardcoded_feed_counts(self):
         expected = {}
         for source in registry.REGISTRY["sources"]:
-            if source["enabled"] and "dispatch" in source["targets"]:
+            if source["enabled"] and "dispatch" in source["targets"] and source["type"] == "rss":
                 expected.setdefault(source["category"], []).append((source["name"], source["url"]))
         self.assertEqual(list(registry.FEEDS.items()), list(expected.items()))
         self.assertEqual(registry.CATEGORIES, registry.REGISTRY["categories"])
@@ -56,7 +56,8 @@ class RegistryTests(unittest.TestCase):
             def fake_feed(name, url):
                 return [item] if url == "https://example.org/feed" else []
             with (patch.object(dispatch, "CATEGORIES", configured["categories"]),
-                  patch.object(dispatch, "FEEDS", feeds),
+                  patch.object(dispatch, "DISPATCH_SOURCES", registry.dispatch_sources(configured)),
+                  patch.object(dispatch.pokemon_news, "collect", return_value=([], {"status":"ok", "errors":[]})),
                   patch.object(dispatch, "POSTS", posts),
                   patch.object(dispatch, "INDEX", index),
                   patch.object(dispatch, "read_feed", side_effect=fake_feed) as fetched,
@@ -77,6 +78,26 @@ class RegistryTests(unittest.TestCase):
         self.assertNotIn("Old School RuneScape", registry.dispatch_feeds(configured))
         with patch.object(registry, "REGISTRY", configured):
             self.assertEqual(registry.source_by_id("old-school-runescape")["url"], osrs["url"])
+
+    def test_only_approved_website_collector_can_be_routed_to_dispatch(self):
+        document = copy.deepcopy(registry.REGISTRY)
+        document["sources"] = [s for s in document["sources"] if s["type"] != "website"]
+        category = document["categories"][0]
+        website = dict(
+            id="fixture-website", name="Official news", type="website",
+            category=category, url="https://www.pokemon.com/us/news",
+            enabled=True, targets=["dispatch"], collector="pokemon-news",
+        )
+        document["sources"].append(website)
+        configured = self.load(document)
+        self.assertIn(website, registry.dispatch_sources(configured)[category])
+        self.assertNotIn((website["name"], website["url"]),
+                         registry.dispatch_feeds(configured).get(category, []))
+        for field, value in (("collector", "generic"), ("url", "https://example.org/news")):
+            broken = copy.deepcopy(document)
+            broken["sources"][-1][field] = value
+            with self.assertRaises(ValueError):
+                self.load(broken)
 
     def test_duplicate_ids_rejected(self):
         document = copy.deepcopy(registry.REGISTRY)
