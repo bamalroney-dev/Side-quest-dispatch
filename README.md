@@ -43,6 +43,9 @@ publisher's actual RSS/Atom endpoint):
   discovery URLs.
 - The current dispatch still applies the same 48-hour age filter and five
   stories per category cap, excluding future-dated and duplicate links.
+- RSS/Atom downloads are bounded at 8 MB (8,000,000 bytes); larger feeds
+  are reported as unavailable with an explicit size-limit error, never parsed
+  as silently truncated XML.
 
 **Phase 1 scope:** the registry also inventories the five existing briefing
 sources, but `briefing` routing and enable/disable are not wired to the research

@@ -20,6 +20,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 INDEX = ROOT / "data" / "story-index.json"
 POSTS = ROOT / "_posts"
 TZ = ZoneInfo("America/Chicago")
+MAX_FEED_BYTES = 8_000_000
+
+
+class FeedTooLargeError(ValueError):
+    """The response exceeded the bounded feed download size."""
 
 
 def clean(value):
@@ -74,7 +79,10 @@ def parse_date(raw):
 def read_feed(source, url):
     req = urllib.request.Request(url, headers={"User-Agent": "SideQuestDispatch/1.0 (RSS newsletter)"})
     with urllib.request.urlopen(req, timeout=18) as response:
-        data = response.read(2_000_000)
+        # One extra byte distinguishes an exact-size feed from a truncated one.
+        data = response.read(MAX_FEED_BYTES + 1)
+    if len(data) > MAX_FEED_BYTES:
+        raise FeedTooLargeError(f"RSS/Atom feed exceeds {MAX_FEED_BYTES:,} byte download limit")
     root = ET.fromstring(data)
     entries = []
     for item in root.findall(".//item"):
