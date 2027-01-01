@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "status": "complete",
-  "lastAttemptAt": "2026-12-31T21:52:01Z",
-  "checkedAt": "2026-12-31T21:52:01Z",
-  "lastSuccessfulCheck": "2026-12-31T21:52:01Z",
+  "lastAttemptAt": "2027-01-01T22:15:02Z",
+  "checkedAt": "2027-01-01T22:15:02Z",
+  "lastSuccessfulCheck": "2027-01-01T22:15:02Z",
   "offers": [
     {
       "title": "PAYDAY 3",
@@ -13,7 +13,7 @@
     }
   ],
   "lastComplete": {
-    "checkedAt": "2026-12-31T21:52:01Z",
+    "checkedAt": "2027-01-01T22:15:02Z",
     "offers": [
       {
         "title": "PAYDAY 3",
