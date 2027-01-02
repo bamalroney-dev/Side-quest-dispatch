@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conservative, source-linked RSS daily digest. No generative AI or unverified events."""
+"""Conservative, source-linked daily digest. No generative AI or unverified events."""
 import argparse
 import datetime as dt
 import email.utils
@@ -13,22 +13,20 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
-from source_registry import FEEDS, RESEARCH_TARGETS
+from source_registry import CATEGORIES, DISPATCH_SOURCES, RESEARCH_TARGETS
+import pokemon_news
 from publishing_diagnostics import emit_outcome, classify_story
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INDEX = ROOT / "data" / "story-index.json"
 POSTS = ROOT / "_posts"
 TZ = ZoneInfo("America/Chicago")
-CATEGORIES = [
-    "Jenks and Tulsa Family Activities", "Oklahoma Concerts and Live Music",
-    "Breaking U.S. and World News", "Viral Stories",
-    "Major U.S. and World Developments", "Surprising and Unusual News",
-    "Disney Parks", "Walt Disney World", "Disneyland California",
-    "Disney Cruise Line", "Disney Lorcana", "Pokémon Trading Card Game",
-    "Pokémon", "Pokémon Legends: Z-A Codes and Events",
-    "RuneScape 3", "Old School RuneScape",
-]
+MAX_FEED_BYTES = 8_000_000
+
+
+class FeedTooLargeError(ValueError):
+    """The response exceeded the bounded feed download size."""
+
 
 def clean(value):
     value = re.sub(r"<[^>]*>", " ", value or "")
@@ -82,7 +80,10 @@ def parse_date(raw):
 def read_feed(source, url):
     req = urllib.request.Request(url, headers={"User-Agent": "SideQuestDispatch/1.0 (RSS newsletter)"})
     with urllib.request.urlopen(req, timeout=18) as response:
-        data = response.read(2_000_000)
+        # One extra byte distinguishes an exact-size feed from a truncated one.
+        data = response.read(MAX_FEED_BYTES + 1)
+    if len(data) > MAX_FEED_BYTES:
+        raise FeedTooLargeError(f"RSS/Atom feed exceeds {MAX_FEED_BYTES:,} byte download limit")
     root = ET.fromstring(data)
     entries = []
     for item in root.findall(".//item"):
@@ -140,15 +141,36 @@ def main():
     grouped = {}
     run_keys = set()
     diagnostics = {}
-    for category, sources in FEEDS.items():
+    for category, sources in DISPATCH_SOURCES.items():
         candidates = []
         errors = []
-        for source, url in sources:
+        website_coverage = {}
+        for configured in sources:
+            source, url = configured["name"], configured["url"]
             try:
-                candidates.extend(read_feed(source, url))
+                if configured["type"] == "rss":
+                    candidates.extend(read_feed(source, url))
+                elif configured.get("collector") == "pokemon-news":
+                    records, coverage = pokemon_news.collect(source, url)
+                    for record in records:
+                        record["title"] = clean(record["title"])
+                        record["description"] = sentence_aware_excerpt(record["description"])
+                    candidates.extend(records)
+                    website_coverage[configured["id"]] = coverage
+                    for error in coverage["errors"]:
+                        errors.append(f"{source}: {error}")
+                        print(f"Website coverage gap ({source}): {error}")
+                else:
+                    raise ValueError("Unsupported dispatch collector")
             except Exception as error:
                 errors.append(f"{source}: {type(error).__name__}")
-                print(f"Feed unavailable ({source}): {error}")
+                print(f"Source unavailable ({source}): {error}")
+                if configured["type"] == "website":
+                    website_coverage[configured["id"]] = {
+                        "status": "failed", "discovered": None, "attempted": None,
+                        "usable": 0, "failed": None, "not_attempted": None,
+                        "errors": [f"{type(error).__name__}: {error}"],
+                    }
         eligible = []
         reasons = {"future_dated": 0, "stale": 0, "previously_published": 0,
                    "duplicate_this_run": 0, "category_limit": 0}
@@ -167,11 +189,13 @@ def main():
         diagnostics[category] = {"sources": len(sources), "retrieved": len(candidates),
                                  "selected": len(eligible), "errors": errors,
                                  "rejected": reasons}
+        if website_coverage:
+            diagnostics[category]["website_coverage"] = website_coverage
     print("SOURCE_REPORT " + json.dumps(diagnostics, sort_keys=True))
     print("RESEARCH_ONLY_CATEGORIES " + ", ".join(RESEARCH_TARGETS))
     total = sum(map(len, grouped.values()))
     if not total:
-        print("No fresh verified feed items; no post created.")
+        print("No fresh verified source items; no post created.")
         emit_outcome("no_fresh_stories", date=today, report=diagnostics)
         return
     title = f"Side Quest Dispatch – {local.strftime('%B')} {local.day}, {local.year}"
@@ -191,19 +215,30 @@ def main():
         lines.append(f"- [{md(item['title'])}]({item['url']})")
     lines += ["", "## 📰 Today's Dispatches", ""]
     quiet = []
+    gaps = [category for category in CATEGORIES if diagnostics.get(category, {}).get("errors")]
     for category in CATEGORIES:
         items = grouped.get(category, [])
         if not items:
-            quiet.append(category)
+            if category not in gaps:
+                quiet.append(category)
             continue
         lines += [f"## {category}", ""]
         for item in items:
+            published_label = (
+                dt.date.fromisoformat(item["publication_date"]).strftime("%B %d, %Y")
+                if item.get("date_precision") == "day"
+                else item["published"].astimezone(TZ).strftime("%B %d, %Y")
+            )
             lines += [f"### {md(item['title'])}", "",
                       f"**Source:** [{md(item['source'])}]({item['url']})  ",
-                      f"**Published:** {item['published'].astimezone(TZ).strftime('%B %d, %Y')}", "",
+                      f"**Published:** {published_label}", "",
                       f"**What happened:** {md(item['description']) or 'See the original source for details.'}", "",
                       "**Why it matters:** This is a newly published update in a topic followed by Side Quest Dispatch readers. Read the linked source for full context.", ""]
             seen[item["key"]] = today
+    if gaps:
+        lines += ["## ⚠️ Source Coverage Gaps", "",
+                  "Some sources could not be fully checked. Missing headlines in these categories do not prove no news:", "",
+                  *[f"- {category}" for category in gaps], ""]
     lines += ["## 📅 Upcoming Side Quests", "",
               "No future events are listed without separately verifying event dates and current availability.", "",
               "## 🔭 What To Watch Tomorrow", "",
@@ -213,7 +248,7 @@ def main():
               "## 💤 Quiet Categories", "",
               "No significant new updates today that affect fans directly.", "",
               ", ".join(quiet), "",
-              "*Editorial note: This automated edition uses dated RSS feed entries. It does not independently fact-check article claims, validate future event dates, summarize full articles, or generate predictions. It deliberately omits unverified concerts, events, promo codes, and images.*", ""]
+              "*Editorial note: This automated edition uses dated RSS feeds and official publisher article metadata. It does not independently fact-check article claims, validate future event dates, summarize full articles, or generate predictions. It deliberately omits unverified concerts, events, promo codes, and images.*", ""]
     if args.dry_run:
         emit_outcome("dry_run", date=today, selected=total, report=diagnostics, post=path.name)
         return

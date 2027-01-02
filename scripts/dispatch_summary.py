@@ -17,11 +17,22 @@ def render(result):
              f"- **Selected stories:** {result['selected']}"]
     if result.get("post"):
         lines.append(f"- **Post:** `{result['post']}`")
-    lines.extend(["", "| Category | Retrieved | Selected | Feed errors | Rejected |",
+    lines.extend(["", "| Category | Retrieved | Selected | Source errors | Rejected |",
                   "|---|---:|---:|---:|---:|"])
     for name, stats in sorted(result.get("categories", {}).items()):
         rejected = sum(stats.get("rejected", {}).values())
         lines.append(f"| {name.replace('|', '/')} | {stats['retrieved']} | {stats['selected']} | {len(stats['errors'])} | {rejected} |")
+    coverage = [(name, source_id, details)
+                for name, stats in result.get("categories", {}).items()
+                for source_id, details in stats.get("website_coverage", {}).items()]
+    if coverage:
+        lines += ["", "### Website source coverage", "",
+                  "| Category / source | Status | Discovered | Attempted | Usable | Failed | Unattempted |",
+                  "|---|---|---:|---:|---:|---:|---:|"]
+        for name, source_id, details in coverage:
+            counts = ["unknown" if details.get(key) is None else str(details[key])
+                      for key in ("discovered", "attempted", "usable", "failed", "not_attempted")]
+            lines.append(f"| {name.replace('|', '/')} / {source_id} | {details['status']} | " + " | ".join(counts) + " |")
     lines += ["", "**Note:** A generated post is not proof of a successful git push or Pages deployment. Check subsequent steps and Pages workflow."]
     return "\n".join(lines) + "\n"
 

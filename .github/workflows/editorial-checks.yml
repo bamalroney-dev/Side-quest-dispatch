@@ -5,6 +5,12 @@ on:
       - 'scripts/editorial.py'
       - 'scripts/editorial_queue.py'
       - 'scripts/article_evidence.py'
+      - 'scripts/source_registry.py'
+      - 'scripts/build_dispatch.py'
+      - 'scripts/pokemon_news.py'
+      - 'scripts/publishing_diagnostics.py'
+      - 'scripts/dispatch_summary.py'
+      - 'config/sources.json'
       - 'tests/**'
       - '.github/workflows/editorial-checks.yml'
   workflow_dispatch:

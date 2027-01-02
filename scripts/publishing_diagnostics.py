@@ -1,5 +1,7 @@
 """Structured, non-sensitive diagnostics for the daily dispatch."""
 import json
+import datetime as dt
+from zoneinfo import ZoneInfo
 
 OUTCOMES = {"generated", "already_exists", "no_fresh_stories", "early_dst_skip", "dry_run"}
 
@@ -14,6 +16,9 @@ def emit_outcome(outcome, *, date, selected=0, report=None, post=None):
     return payload
 
 def classify_story(item, now, seen, run_keys, story_key):
+    if item.get("date_precision") == "day":
+        if dt.date.fromisoformat(item["publication_date"]) > now.astimezone(ZoneInfo("America/Chicago")).date():
+            return "future_dated"
     age = now - item["published"]
     if age.total_seconds() < 0:
         return "future_dated"
