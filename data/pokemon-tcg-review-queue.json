@@ -1,4 +1,141 @@
 {
   "schema_version": 1,
-  "candidates": []
+  "candidates": [
+    {
+      "title": "Celebrate the Winter Season with Holiday Goodies in Pokémon TCG Live",
+      "source_url": "https://www.pokemon.com/us/news/get-exclusive-cosmetic-rewards-this-holiday-season-in-pokemon-tcg-live",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Check Out Every Pokémon TCG Product Releasing in December",
+      "source_url": "https://www.pokemon.com/us/news/check-out-every-pokemon-tcg-product-release-for-december-2026",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Español",
+      "source_url": "https://press.pokemon.com/es-MX/releases/MEDIA-ALERT-Z-Mega-Evolution-Pokemon-to-Debut-in-New-Pokemon-Trading-C",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Get New Year’s Gifts in Pokémon Trading Card Game Live",
+      "source_url": "https://www.pokemon.com/us/news/get-new-years-gifts-in-pokemon-trading-card-game-live",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Get Ready for Mega Malamar’s Battle Marathon in Pokémon TCG Live",
+      "source_url": "https://www.pokemon.com/us/news/earn-rewards-during-mega-malamars-battle-marathon-in-pokemon-tcg-live",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Have Oceans of Fun with Pokémon TCG Pocket",
+      "source_url": "https://www.pokemon.com/us/news/pokemon-tcg-pocket-legend-of-the-silver-ocean-expansion-coming-soon",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "MEDIA ALERT: Legendary Pokémon Mega Rayquaza ex Descends into Battle in New Pokémon Trading Card Game: Mega Evolution—Delta Reign Expansion, Available Today",
+      "source_url": "https://press.pokemon.com/en/releases/MEDIA-ALERT-Legendary-Pokemon-Mega-Rayquaza-ex-Descends-into-Battle-in",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "MEDIA ALERT: Z Mega Evolution Pokémon to Debut in New Pokémon Trading Card Game: Mega Evolution—Flowing Fists Expansion Coming Soon",
+      "source_url": "https://press.pokemon.com/en/releases/MEDIA-ALERT-Z-Mega-Evolution-Pokemon-to-Debut-in-New-Pokemon-Trading-C",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Play at a Pokémon TCG: Mega Evolution—Flowing Fists Prerelease Event",
+      "source_url": "https://www.pokemon.com/us/news/play-at-a-pokemon-tcg-mega-evolution-flowing-fists-prerelease-event",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Pokémon TCG Pocket: Legend of the Silver Ocean Expansion Now Available",
+      "source_url": "https://www.pokemon.com/us/news/pokemon-tcg-pocket-legend-of-the-silver-ocean-expansion-now-available",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Pokémon Trading Card Game",
+      "source_url": "https://press.pokemon.com/en/Items/Schedule/Pokemon-Trading-Card-Game",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Pokémon Trading Card Game Pocket",
+      "source_url": "https://press.pokemon.com/en/Items/Details/Pokemon-Trading-Card-Game-Pocket",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Português",
+      "source_url": "https://press.pokemon.com/pt-BR/releases/MEDIA-ALERT-Z-Mega-Evolution-Pokemon-to-Debut-in-New-Pokemon-Trading-C",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Revel in the Fall Season with Our Pokémon TCG Binder Layout",
+      "source_url": "https://www.pokemon.com/us/features/bring-fall-vibes-with-our-pokemon-tcg-binder-layout",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "The Pokémon TCG: Mega Evolution—Flowing Fists Expansion Arrives February 6, 2027",
+      "source_url": "https://www.pokemon.com/us/news/the-pokemon-tcg-mega-evolution-flowing-fists-expansion-arrives-february-6-2027",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Thready to Be Impressed?",
+      "source_url": "https://www.pokemon.com/us/features/art-of-the-pokemon-tcg-mega-evolution-delta-reign-expansion",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    },
+    {
+      "title": "Trading Card Game",
+      "source_url": "https://www.pokemon.com/us/pokemon-tcg",
+      "release_date": null,
+      "msrp_usd": null,
+      "msrp_verified": false,
+      "review_status": "needs_verification"
+    }
+  ]
 }
